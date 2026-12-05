@@ -126,7 +126,7 @@ const b64=a=>{a=new Uint8Array(a);let s='';for(let i=0;i<a.length;i+=8192)s+=Str
 const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const VKEY='mlg.vault';
 let DB=null,KEY=null,SALT=null;
-const empty=()=>({v:1,notes:[],days:{},months:{},journal:{},gcal:{clientId:''},lockMin:5});
+const empty=()=>({v:1,notes:[],days:{},months:{},journal:{},recurring:[],created:Date.now(),lastBackup:0,nag:0,gcal:{clientId:''},lockMin:5});
 async function derive(pass,salt){
   const k=await crypto.subtle.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveKey']);
   return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
@@ -223,7 +223,11 @@ function homeView(){
    ['journal','Dziennik',j&&(j.mood||j.good||j.grat||j.free)?'Dzisiejszy wpis jest':'Dziś jeszcze pusto'],
    ['ideas','Pomysły',c2?`${c2} ${plural(c2,'pomysł','pomysły','pomysłów')}`:'Zapisz pierwszy pomysł'],
    ['month','Miesiąc',MONTHS[D.getMonth()]+' '+D.getFullYear()]];
+  const has=DB.notes.length||Object.keys(DB.journal).length||Object.keys(DB.days).length;
+  const nag=has&&Date.now()-Math.max(DB.lastBackup||0,DB.created||0,DB.nag||0)>7*864e5;
   return `<div class="hello"><div class="kick">${DOWL[D.getDay()]}, ${D.getDate()} ${MG[D.getMonth()]}</div><h1>${greet}.</h1></div>`
+   +(nag?`<div class="card"><div class="kick k">Kopia zapasowa</div><p style="color:var(--txt);max-height:none;font-size:1rem">${DB.lastBackup?'Minął tydzień od ostatniej kopii.':'Nie masz jeszcze kopii zapasowej.'} Dane są tylko w tej przeglądarce – jedno kliknięcie i masz zaszyfrowany plik.</p><div class="row"><button class="pri" data-act="export">Eksportuj teraz</button><button class="ghost" data-act="snooze">Później</button></div></div>`:'')
+   +`<form data-form="quick" class="card"><textarea name="t" placeholder="Co masz w głowie?" style="min-height:52px;background:none;border:0;padding:0" required></textarea><div class="row" style="margin-top:.4rem;flex-wrap:nowrap;justify-content:space-between"><select name="k" style="width:auto;padding:.4rem .6rem;font:.85rem var(--sans)"><option value="idea">Pomysł</option><option value="thought">Rozmyślanie</option></select><button class="pri">Zapisz</button></div></form>`
    +B.map((b,i)=>`<button class="blk" data-act="nav" data-v="${b[0]}"><span class="n">0${i+1}</span><span class="b"><span class="t">${b[1]}</span><span class="s">${esc(b[2])}</span></span><span class="ar">→</span></button>`).join('');
 }
 
@@ -260,6 +264,15 @@ function closeEditor(){
 }
 
 /* ============ dzień ============ */
+function recMatch(r,d){if(d<r.start||r.skip.includes(d))return false;const w=parseD(d).getDay();return r.rule==='daily'||(r.rule==='weekdays'&&w>=1&&w<=5)||(r.rule==='weekly'&&w===r.dow)}
+function ensureRec(d){for(const r of DB.recurring){if(!recMatch(r,d))continue;const dd=dayData(d);if(!dd.tasks.some(t=>t.rid===r.id))dd.tasks.push({id:uid(),text:r.text,time:r.time,done:false,rid:r.id})}}
+function overdue(){const out=[];for(const [d,v] of Object.entries(DB.days)){if(d>=today)continue;if(Date.now()-parseD(d)>30*864e5)continue;for(const t of v.tasks)if(!t.done&&!t.rid)out.push([d,t])}return out.sort((a,b)=>a[0].localeCompare(b[0]))}
+function carryCard(){
+  if(S.date!==today)return '';const o=overdue();if(!o.length)return '';
+  return `<div class="card"><div class="row"><h3 class="grow">Zaległe</h3><button data-act="carryall">Przenieś wszystkie na dziś</button></div>`
+   +o.map(([d,t])=>{const D=parseD(d);return `<div class="task"><span class="t"><span class="mut">${D.getDate()} ${MG[D.getMonth()]} · </span>${esc(t.text)}</span><button class="ghost" data-act="carry" data-d="${d}" data-id="${t.id}">Na dziś</button><button class="ghost dan" data-act="dropold" data-d="${d}" data-id="${t.id}">✕</button></div>`}).join('')+`</div>`;
+}
+function moveToToday(d,id){const from=DB.days[d],i=from.tasks.findIndex(x=>x.id===id);if(i<0)return;const [t]=from.tasks.splice(i,1);delete t.gid;dayData(today).tasks.push(t)}
 function jData(d){return DB.journal[d]||(DB.journal[d]={mood:0,good:'',grat:'',free:''})}
 function dayData(d){return DB.days[d]||(DB.days[d]={tasks:[],note:''})}
 function dateNav(prev,next,tdy){
@@ -267,22 +280,38 @@ function dateNav(prev,next,tdy){
   return `<div class="row" style="margin:.2rem 0 1rem"><button class="ib" data-act="${prev}">←</button><div class="dh"><span class="kick">${DOWL[D.getDay()]}</span><span class="big">${D.getDate()} ${MG[D.getMonth()]} ${D.getFullYear()}</span></div><button class="ib" data-act="${next}">→</button></div>${S.date!==today?`<div style="text-align:center;margin-bottom:.8rem"><button class="ghost" data-act="${tdy}">Wróć do dziś</button></div>`:''}`;
 }
 function dayView(){
-  const d=S.date,dd=DB.days[d]||{tasks:[]};
+  const d=S.date;ensureRec(d);const dd=DB.days[d]||{tasks:[]};
   const tasks=[...dd.tasks].sort((a,b)=>(a.done-b.done)||(a.time||'99:99').localeCompare(b.time||'99:99'));
   const done=dd.tasks.filter(t=>t.done).length,tot=dd.tasks.length,connected=gTokenValid();
-  return dateNav('dprev','dnext','dtoday')+`<div class="card"><div class="row"><h3 class="grow">Do zrobienia</h3><span class="mut">${tot?`${done}/${tot}`:''}</span></div>
+  return dateNav('dprev','dnext','dtoday')+carryCard()+`<div class="card"><div class="row"><h3 class="grow">Do zrobienia</h3><span class="mut">${tot?`${done}/${tot}`:''}</span></div>
     <div class="prog"><i style="width:${tot?done/tot*100:0}%"></i></div>
     ${tasks.map(t=>`<div class="task ${t.done?'done':''}"><input type="checkbox" data-act="toggle" data-id="${t.id}" ${t.done?'checked':''}>
-      <span class="t">${t.time?`<b>${esc(t.time)}</b>`:''}${esc(t.text)}</span>
+      <span class="t">${t.time?`<b>${esc(t.time)}</b>`:''}${t.rid?'<span class="mut" title="Powtarzane">↻ </span>':''}${esc(t.text)}</span>
+      ${t.rid?`<button class="ghost" data-act="endrec" data-id="${t.id}" title="Zakończ powtarzanie">stop ↻</button>`:''}
       ${t.time&&connected&&!t.gid&&!t.done?`<button class="ghost" data-act="push" data-id="${t.id}" title="Dodaj do Kalendarza Google">+ Google</button>`:''}${t.gid?'<span class="mut" title="W Kalendarzu Google">✓ Google</span>':''}
       <button class="ghost dan" data-act="deltask" data-id="${t.id}">✕</button></div>`).join('')||'<p class="mut" style="margin:.4rem 0 1rem">Czysta karta. Dodaj pierwsze zadanie.</p>'}
-    <form data-form="task" class="row" style="margin-top:.7rem;flex-wrap:nowrap"><input type="time" name="time" style="width:6.6rem;flex:none;padding:.6rem .5rem"><input class="grow" style="min-width:0" name="text" placeholder="Nowe zadanie…" required><button class="pri">Dodaj</button></form></div>
+    <form data-form="task" style="margin-top:.7rem;display:flex;flex-direction:column;gap:.5rem"><div class="row" style="flex-wrap:nowrap"><input type="time" name="time" style="width:6.6rem;flex:none;padding:.6rem .5rem"><input class="grow" style="min-width:0" name="text" placeholder="Nowe zadanie…" required></div>
+    <div class="row"><select name="rep" style="flex:1;width:auto"><option value="">Bez powtarzania</option><option value="daily">Codziennie</option><option value="weekdays">W dni robocze</option><option value="weekly">Co tydzień</option></select><button class="pri">Dodaj</button></div></form></div>
   <div class="card"><div class="row"><h3 class="grow">Kalendarz Google</h3>${connected?`<button class="ghost" data-act="grefresh">Odśwież</button>`:`<button data-act="nav" data-v="settings">Połącz</button>`}</div>
     ${connected?((gEv[d]||[]).map(e=>`<div class="ev"><b>${esc(e.time)}</b>${esc(e.title)}</div>`).join('')||'<p class="mut">Nic w kalendarzu.</p>'):'<p class="mut">Nie połączono.</p>'}</div>`;
 }
 
 /* ============ dziennik ============ */
 const MOODS=['Ciężko','Słabo','Ok','Dobrze','Świetnie'];
+function hasEntry(v){return !!(v&&(v.mood||v.good||v.grat||v.free))}
+function journalStats(){
+  const days=[];for(let i=29;i>=0;i--){const D=new Date();D.setDate(D.getDate()-i);days.push(ymd(D))}
+  let streak=0;const D=new Date();if(!hasEntry(DB.journal[ymd(D)]))D.setDate(D.getDate()-1);
+  while(hasEntry(DB.journal[ymd(D)])){streak++;D.setDate(D.getDate()-1)}
+  const moods=days.map(d=>(DB.journal[d]||{}).mood||0),rated=moods.filter(Boolean),entries=days.filter(d=>hasEntry(DB.journal[d])).length;
+  const avg=rated.length?(rated.reduce((a,b)=>a+b,0)/rated.length).toFixed(1).replace('.',','):'–';
+  const bars=moods.map((m,i)=>{const x=i*10,e=hasEntry(DB.journal[days[i]]);
+    return m?`<rect x="${x}" y="${56-m*10}" width="7" height="${m*10}" rx="2" fill="var(--acc)"/>`:`<rect x="${x}" y="${e?52:55}" width="7" height="${e?4:1}" rx="1" fill="var(--mut)" opacity="${e?.7:.35}"/>`}).join('');
+  return `<div class="card"><div class="kick k">Ostatnie 30 dni</div>
+   <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin-bottom:.9rem">${[[streak,'dni serii'],[avg,'średni nastrój'],[entries+'/30','wpisów']].map(x=>`<div><div style="font-size:1.7rem;line-height:1.1">${x[0]}</div><div class="mut">${x[1]}</div></div>`).join('')}</div>
+   <svg viewBox="0 0 300 58" width="100%" role="img" aria-label="Nastrój z ostatnich 30 dni">${bars}</svg>
+   <div class="row" style="justify-content:space-between"><span class="mut">30 dni temu</span><span class="mut">dziś</span></div></div>`;
+}
 function journalView(){
   const d=S.date,j=DB.journal[d]||{mood:0,good:'',grat:'',free:''};
   const past=Object.entries(DB.journal).filter(([k,v])=>k!==d&&(v.mood||v.good||v.grat||v.free)).sort((a,b)=>b[0].localeCompare(a[0])).slice(0,30);
@@ -290,6 +319,7 @@ function journalView(){
     <label class="fl" for="jgood">Co dziś było dobre?</label><textarea id="jgood" style="min-height:90px">${esc(j.good)}</textarea>
     <label class="fl" for="jgrat">Za co jestem wdzięczny?</label><textarea id="jgrat" style="min-height:90px">${esc(j.grat)}</textarea>
     <label class="fl" for="jfree">Swobodnie, co z głowy</label><textarea id="jfree" style="min-height:180px">${esc(j.free)}</textarea></div>
+  ${Object.values(DB.journal).some(hasEntry)?journalStats():''}
   ${past.length?`<div class="kick" style="margin:1.4rem 0 .6rem">Wcześniejsze wpisy</div>`+past.map(([k,v])=>{const D=parseD(k),sn=(v.free||v.good||v.grat||'').replace(/\s+/g,' ').slice(0,90);
     return `<div class="card click" data-act="goj" data-d="${k}"><div class="row"><b class="grow">${D.getDate()} ${MG[D.getMonth()]} ${D.getFullYear()}</b><span class="mut">${v.mood?MOODS[v.mood-1]:''}</span></div>${sn?`<p>${esc(sn)}</p>`:''}</div>`}).join(''):''}`;
 }
@@ -300,7 +330,7 @@ function monthView(){
   let cells=DOW.map(x=>`<div class="dow">${x}</div>`).join('');
   for(let i=0;i<off;i++)cells+='<div></div>';
   for(let d=1;d<=n;d++){
-    const k=`${S.month}-${pad(d)}`,dd=DB.days[k],ts=dd?dd.tasks:[],ge=(gEv[k]||[]).length;
+    const k=`${S.month}-${pad(d)}`;ensureRec(k);const dd=DB.days[k],ts=dd?dd.tasks:[],ge=(gEv[k]||[]).length;
     cells+=`<div class="cell ${k===today?'today':''}" data-act="goday" data-d="${k}"><b>${d}</b><div class="dots">${ts.slice(0,6).map(t=>`<i class="dot ${t.done?'dn':''}"></i>`).join('')}${ge?`<i class="dot g"></i>${ge>1?`<span class="mut">${ge}</span>`:''}`:''}</div></div>`;
   }
   const mg=(DB.months[S.month]||{}).goals||'';
@@ -379,7 +409,7 @@ function settingsView(){
   <div class="card"><h3>Kopia zapasowa i hasło</h3>
     <div class="row"><button data-act="export">Eksportuj (zaszyfrowany plik)</button><button data-act="import">Importuj</button><button data-act="chpass">Zmień hasło</button></div>
     <input type="file" id="imp" accept=".json,.mlg" class="hide">
-    <p class="mut">Pliki przeglądarki mogą zniknąć (czyszczenie danych, tryb prywatny) – rób eksport od czasu do czasu.</p></div>
+    <p class="mut">Ostatnia kopia: ${DB.lastBackup?new Date(DB.lastBackup).toLocaleDateString('pl'):'nigdy'}.</p><p class="mut">Pliki przeglądarki mogą zniknąć (czyszczenie danych, tryb prywatny) – rób eksport od czasu do czasu.</p></div>
   <div class="card"><h3 style="color:var(--red)">Strefa zagrożenia</h3><p class="mut">Kasuje wszystko z tego urządzenia.</p><button class="dan" data-act="wipe">Usuń wszystkie dane z tego urządzenia</button></div>`;
 }
 function download(name,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
@@ -405,14 +435,21 @@ document.addEventListener('click',async e=>{
     case'tag':S.tag=S.tag===el.dataset.t?'':el.dataset.t;render();break;
     case'dprev':shiftD(-1);break;case'dnext':shiftD(1);break;case'dtoday':S.date=today;render();break;
     case'toggle':{const t=dayData(S.date).tasks.find(x=>x.id===id);t.done=!t.done;save();render();break}
-    case'deltask':{const d=dayData(S.date);d.tasks=d.tasks.filter(x=>x.id!==id);save();render();break}
+    case'deltask':{const d=dayData(S.date),t=d.tasks.find(x=>x.id===id);if(t&&t.rid){const r=DB.recurring.find(x=>x.id===t.rid);if(r)r.skip.push(S.date)}d.tasks=d.tasks.filter(x=>x.id!==id);save();render();break}
+    case'endrec':{const d=dayData(S.date),t=d.tasks.find(x=>x.id===id);if(!t||!t.rid||!confirm('Zakończyć powtarzanie tego zadania? Przyszłe, niezrobione wystąpienia znikną.'))break;
+      const rid=t.rid;DB.recurring=DB.recurring.filter(r=>r.id!==rid);delete t.rid;
+      for(const [k,v] of Object.entries(DB.days))if(k>today)v.tasks=v.tasks.filter(x=>!(x.rid===rid&&!x.done));save();render();break}
+    case'carry':moveToToday(el.dataset.d,id);save();render();break;
+    case'carryall':overdue().forEach(([d,t])=>moveToToday(d,t.id));save();render();toast('Przeniesiono na dziś');break;
+    case'dropold':{const v=DB.days[el.dataset.d];v.tasks=v.tasks.filter(x=>x.id!==id);save();render();break}
+    case'snooze':DB.nag=Date.now();save();render();break;
     case'push':pushTask(id);break;
     case'grefresh':refreshEvents();break;
     case'mprev':shiftM(-1);break;case'mnext':shiftM(1);break;case'mtoday':S.month=today.slice(0,7);render();refreshEvents();break;
     case'goday':S.date=el.dataset.d;S.view='day';render();break;
     case'gconnect':DB.gcal.clientId=$('#cid').value.trim();save();gConnect();break;
     case'gdisc':gDisconnect();break;
-    case'export':download(`mlg-notes-${today}.mlg`,localStorage.getItem(VKEY)||await encrypt());break;
+    case'export':DB.lastBackup=Date.now();await saveNow();download(`mlg-notes-${today}.mlg`,localStorage.getItem(VKEY));if(S.view==='home')render();toast('Kopia zapisana. Trzymaj ją w bezpiecznym miejscu');break;
     case'import':$('#imp').click();break;
     case'chpass':{const p=prompt('Nowe hasło (min. 8 znaków):');if(!p)break;if(p.length<8){toast('Za krótkie');break}
       if(prompt('Powtórz hasło:')!==p){toast('Hasła się różnią');break}
@@ -421,9 +458,18 @@ document.addEventListener('click',async e=>{
   }
 });
 document.addEventListener('submit',e=>{
-  const f=e.target.closest('[data-form="task"]');if(!f)return;e.preventDefault();
+  const f=e.target.closest('[data-form]');if(!f)return;e.preventDefault();
+  if(f.dataset.form==='quick'){
+    const t=f.t.value.trim();if(!t)return;const kind=f.k.value,line=t.split('\n')[0],one=!t.includes('\n')&&t.length<=60;
+    DB.notes.push({id:uid(),kind,title:one?t:(line.length>60?line.slice(0,57)+'…':line),body:one?'':t,tags:[],pinned:false,created:Date.now(),updated:Date.now()});
+    save();render();toast('Zapisano w: '+(kind==='idea'?'Pomysły':'Rozmyślania'));return;
+  }
   const t=f.text.value.trim();if(!t)return;
-  dayData(S.date).tasks.push({id:uid(),text:t,time:f.time.value,done:false});save();render();
+  const rule=f.rep.value;
+  if(rule){const r={id:uid(),text:t,time:f.time.value,rule,start:S.date,dow:parseD(S.date).getDay(),skip:[]};DB.recurring.push(r);ensureRec(S.date);
+    if(!recMatch(r,S.date)){const D=parseD(S.date);for(let i=1;i<8;i++){D.setDate(D.getDate()+1);if(recMatch(r,ymd(D))){toast('Pierwszy raz: '+DOWL[D.getDay()]+', '+D.getDate()+' '+MG[D.getMonth()]);break}}}}
+  else dayData(S.date).tasks.push({id:uid(),text:t,time:f.time.value,done:false});
+  save();render();
 });
 document.addEventListener('input',e=>{
   const id=e.target.id,M=$('#modal');
