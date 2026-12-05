@@ -1,0 +1,11 @@
+{
+  "name": "MLG Notes",
+  "short_name": "MLG Notes",
+  "description": "Prywatne notatki, pomysły, plany dnia i miesiąca z Kalendarzem Google",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#14141a",
+  "theme_color": "#14141a",
+  "icons": [{"src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable"}]
+}

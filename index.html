@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; connect-src 'self' https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="theme-color" content="#14141a">
+<title>MLG Notes</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root{--bg:#14141a;--panel:#1d1d26;--panel2:#262633;--txt:#ececf3;--mut:#9a9ab0;--acc:#7c8cff;--acc2:#4ee0b0;--red:#ff6b7a;--bd:#2f2f40;--r:12px}
+@media (prefers-color-scheme:light){:root{--bg:#f4f4f8;--panel:#fff;--panel2:#ecedf4;--txt:#1b1b25;--mut:#666680;--acc:#4f5ff0;--acc2:#0a9e74;--red:#d6334a;--bd:#d9dae6}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+button,input,textarea,select{font:inherit;color:inherit}
+button{background:var(--panel2);border:1px solid var(--bd);border-radius:8px;padding:.45rem .8rem;cursor:pointer}
+button:hover{border-color:var(--acc)}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.dan{color:var(--red)}
+button.ghost{background:none;border-color:transparent;color:var(--mut)}
+input,textarea,select{background:var(--panel2);border:1px solid var(--bd);border-radius:8px;padding:.5rem .7rem;width:100%}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);outline-offset:-1px}
+textarea{resize:vertical;min-height:140px}
+h1,h2,h3{margin:.2rem 0 .6rem}
+.app{display:flex;flex-direction:column;height:100%;max-width:1000px;margin:0 auto}
+header{display:flex;align-items:center;gap:.6rem;padding:.7rem 1rem;padding-top:calc(.7rem + env(safe-area-inset-top))}
+header .logo{font-weight:800;font-size:1.2rem;letter-spacing:.02em}
+header .logo b{color:var(--acc)}
+header .sp{flex:1}
+nav{display:flex;gap:.3rem;padding:0 1rem .6rem;overflow-x:auto}
+nav button{white-space:nowrap}
+nav button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+main{flex:1;overflow:auto;padding:0 1rem 2rem}
+.card{background:var(--panel);border:1px solid var(--bd);border-radius:var(--r);padding:.8rem 1rem;margin-bottom:.7rem}
+.card.click{cursor:pointer}
+.card.click:hover{border-color:var(--acc)}
+.card h3{font-size:1.05rem}
+.card p{margin:.2rem 0;color:var(--mut);white-space:pre-wrap;overflow:hidden;max-height:4.6em}
+.row{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+.row>.grow{flex:1;min-width:140px}
+.tag{display:inline-block;background:var(--panel2);border-radius:99px;padding:.05rem .6rem;font-size:.8rem;color:var(--mut);cursor:pointer;border:1px solid transparent}
+.tag.on{border-color:var(--acc);color:var(--acc)}
+.mut{color:var(--mut);font-size:.9rem}
+.task{display:flex;align-items:center;gap:.6rem;padding:.4rem 0;border-bottom:1px solid var(--bd)}
+.task:last-child{border:0}
+.task input[type=checkbox]{width:1.2rem;height:1.2rem;flex:none}
+.task.done .t{text-decoration:line-through;color:var(--mut)}
+.task .t{flex:1}
+.ev{border-left:3px solid var(--acc2);padding:.2rem .6rem;margin:.3rem 0}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.dow{text-align:center;color:var(--mut);font-size:.8rem;padding:.2rem 0}
+.cell{min-height:64px;background:var(--panel);border:1px solid var(--bd);border-radius:8px;padding:.25rem .35rem;cursor:pointer;font-size:.85rem;display:flex;flex-direction:column;gap:2px}
+.cell:hover{border-color:var(--acc)}
+.cell.out{opacity:.35}
+.cell.today{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.dots{display:flex;gap:3px;flex-wrap:wrap;margin-top:auto}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--acc)}
+.dot.g{background:var(--acc2)}
+.dot.dn{opacity:.35}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-start;justify-content:center;padding:1rem;overflow:auto;z-index:10}
+.modal>.box{background:var(--panel);border:1px solid var(--bd);border-radius:var(--r);padding:1rem;width:100%;max-width:700px;margin-top:3vh}
+.lock{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:1rem;z-index:50}
+.lock form{width:100%;max-width:340px;display:flex;flex-direction:column;gap:.7rem;text-align:center}
+.lock .big{font-size:2rem;font-weight:800}.lock .big b{color:var(--acc)}
+.err{color:var(--red);min-height:1.4em;font-size:.9rem}
+.toast{position:fixed;bottom:1rem;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--acc);padding:.5rem 1rem;border-radius:99px;z-index:60}
+.hide{display:none!important}
+ol{padding-left:1.2rem}
+code{background:var(--panel2);padding:.1rem .35rem;border-radius:5px;word-break:break-all}
+@media(max-width:560px){.cell{min-height:52px;font-size:.75rem}}
+</style>
+</head>
+<body>
+<div id="lock" class="lock hide"></div>
+<div class="app hide" id="app">
+  <header>
+    <span class="logo">MLG <b>Notes</b></span><span class="sp"></span>
+    <button data-act="lock" title="Zablokuj">🔒 Zablokuj</button>
+  </header>
+  <nav id="nav"></nav>
+  <main id="main"></main>
+</div>
+<div id="modal" class="modal hide"></div>
+<div id="toast" class="toast hide"></div>
+
+<script>
+'use strict';
+/* ============ helpers ============ */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parseD=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const uid=()=>crypto.randomUUID();
+const MONTHS=['Styczeń','Luty','Marzec','Kwiecień','Maj','Czerwiec','Lipiec','Sierpień','Wrzesień','Październik','Listopad','Grudzień'];
+const DOW=['Pn','Wt','Śr','Cz','Pt','Sb','Nd'];
+const DOWL=['niedziela','poniedziałek','wtorek','środa','czwartek','piątek','sobota'];
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.remove('hide');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.add('hide'),3000)}
+
+/* ============ crypto + storage (wszystko lokalnie, szyfrowane AES-GCM) ============ */
+const enc=new TextEncoder(),dec=new TextDecoder();
+const b64=a=>{a=new Uint8Array(a);let s='';for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode.apply(null,a.subarray(i,i+8192));return btoa(s)};
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const VKEY='mlg.vault';
+let DB=null,KEY=null,SALT=null;
+const empty=()=>({v:1,notes:[],days:{},months:{},gcal:{clientId:''},lockMin:5});
+async function derive(pass,salt){
+  const k=await crypto.subtle.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+async function encrypt(){
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},KEY,enc.encode(JSON.stringify(DB)));
+  return JSON.stringify({v:1,salt:b64(SALT),iv:b64(iv),ct:b64(ct)});
+}
+async function saveNow(){if(!DB||!KEY)return;localStorage.setItem(VKEY,await encrypt())}
+let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(saveNow,400)};
+async function openVault(raw,pass){
+  const o=JSON.parse(raw),salt=unb64(o.salt),key=await derive(pass,salt);
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(o.iv)},key,unb64(o.ct));
+  return {db:Object.assign(empty(),JSON.parse(dec.decode(pt))),salt,key};
+}
+
+/* ============ lock screen ============ */
+function showLock(){
+  DB=null;KEY=null;gToken=null;gEv={};
+  $('#app').classList.add('hide');$('#modal').classList.add('hide');
+  const fresh=!localStorage.getItem(VKEY),L=$('#lock');
+  L.classList.remove('hide');
+  L.innerHTML=`<form id="lf" autocomplete="off"><div class="big">MLG <b>Notes</b></div>
+    <div class="mut">${fresh?'Pierwsze uruchomienie. Ustaw hasło, którym zaszyfrujemy wszystko na tym urządzeniu. <b>Nie da się go odzyskać</b> – jak je zgubisz, notatki przepadają.':'Wpisz hasło, żeby odblokować.'}</div>
+    <input type="password" id="p1" placeholder="Hasło" autofocus required minlength="${fresh?8:1}">
+    ${fresh?'<input type="password" id="p2" placeholder="Powtórz hasło" required minlength="8">':''}
+    <button class="pri" id="lb">${fresh?'Utwórz sejf':'Odblokuj'}</button><div class="err" id="le"></div></form>`;
+  $('#lf').onsubmit=async e=>{
+    e.preventDefault();const p=$('#p1').value,le=$('#le'),lb=$('#lb');
+    try{
+      lb.disabled=true;le.textContent='Chwila…';
+      if(fresh){
+        if(p!==$('#p2').value){le.textContent='Hasła się różnią.';return}
+        DB=empty();SALT=crypto.getRandomValues(new Uint8Array(16));KEY=await derive(p,SALT);await saveNow();
+      }else{
+        const r=await openVault(localStorage.getItem(VKEY),p);DB=r.db;SALT=r.salt;KEY=r.key;
+      }
+      L.classList.add('hide');L.innerHTML='';startApp();
+    }catch(x){le.textContent='Złe hasło.'}finally{lb.disabled=false}
+  };
+}
+function lockNow(){clearTimeout(saveT);saveNow().finally(showLock)}
+let idleT;function resetIdle(){clearTimeout(idleT);if(DB)idleT=setTimeout(lockNow,(DB.lockMin||5)*60000)}
+['mousemove','keydown','touchstart','click'].forEach(e=>addEventListener(e,resetIdle,{passive:true}));
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&DB)saveNow()});
+addEventListener('beforeunload',()=>{if(DB)saveNow()});
+
+/* ============ stan UI ============ */
+const today=ymd(new Date());
+const S={view:'ideas',date:today,month:today.slice(0,7),q:'',tag:''};
+const VIEWS=[['ideas','💡 Pomysły'],['thoughts','🌀 Rozmyślania'],['day','📅 Dzień'],['month','🗓️ Miesiąc'],['settings','⚙️ Ustawienia']];
+function startApp(){$('#app').classList.remove('hide');resetIdle();render();if(gTokenValid())refreshEvents()}
+function render(){
+  $('#nav').innerHTML=VIEWS.map(([k,l])=>`<button data-act="nav" data-v="${k}" class="${S.view===k?'on':''}">${l}</button>`).join('');
+  const m=$('#main');
+  m.innerHTML=S.view==='ideas'||S.view==='thoughts'?notesView(S.view==='ideas'?'idea':'thought'):S.view==='day'?dayView():S.view==='month'?monthView():settingsView();
+}
+
+/* ============ notatki ============ */
+const KIND_L={idea:'pomysł',thought:'rozmyślanie'};
+function notesView(kind){
+  const tags=[...new Set(DB.notes.filter(n=>n.kind===kind).flatMap(n=>n.tags))].sort();
+  return `<div class="row" style="margin-bottom:.7rem"><input class="grow" id="q" placeholder="Szukaj…" value="${esc(S.q)}"><button class="pri" data-act="new" data-kind="${kind}">+ Nowy ${KIND_L[kind]}</button></div>
+  <div id="tagbar" style="margin-bottom:.7rem">${tagBar(tags)}</div><div id="list">${noteCards(kind)}</div>`;
+}
+const tagBar=tags=>tags.map(t=>`<span class="tag ${S.tag===t?'on':''}" data-act="tag" data-t="${esc(t)}">#${esc(t)}</span> `).join('');
+function noteCards(kind){
+  const q=S.q.toLowerCase();
+  const l=DB.notes.filter(n=>n.kind===kind&&(!S.tag||n.tags.includes(S.tag))&&(!q||(n.title+' '+n.body+' '+n.tags.join(' ')).toLowerCase().includes(q)))
+    .sort((a,b)=>(b.pinned-a.pinned)||b.updated-a.updated);
+  if(!l.length)return `<p class="mut">Pusto. Kliknij „+ Nowy ${KIND_L[kind]}”.</p>`;
+  return l.map(n=>`<div class="card click" data-act="open" data-id="${n.id}"><h3>${n.pinned?'📌 ':''}${esc(n.title||'(bez tytułu)')}</h3><p>${esc(n.body)}</p>
+    <div class="row"><span class="mut">${new Date(n.updated).toLocaleString('pl')}</span>${n.tags.map(t=>`<span class="tag">#${esc(t)}</span>`).join('')}</div></div>`).join('');
+}
+function openEditor(id){
+  const n=DB.notes.find(x=>x.id===id);if(!n)return;
+  const M=$('#modal');M.classList.remove('hide');M.dataset.id=id;
+  M.innerHTML=`<div class="box"><div class="row"><b class="grow">${n.kind==='idea'?'💡 Pomysł':'🌀 Rozmyślanie'}</b>
+    <button data-act="pin" class="ghost">${n.pinned?'📌 Odepnij':'📌 Przypnij'}</button><button data-act="delnote" class="dan">Usuń</button><button data-act="closeEd" class="pri">Gotowe</button></div>
+    <input id="nt" placeholder="Tytuł" value="${esc(n.title)}" style="margin:.6rem 0">
+    <textarea id="nb" placeholder="Pisz…" style="min-height:45vh">${esc(n.body)}</textarea>
+    <input id="ng" placeholder="tagi po przecinku, np. praca, życie" value="${esc(n.tags.join(', '))}" style="margin-top:.6rem"></div>`;
+  $('#nb').focus();
+}
+function closeEditor(){
+  const M=$('#modal'),n=DB.notes.find(x=>x.id===M.dataset.id);
+  if(n&&!n.title.trim()&&!n.body.trim())DB.notes=DB.notes.filter(x=>x!==n);
+  M.classList.add('hide');M.innerHTML='';save();render();
+}
+
+/* ============ dzień ============ */
+function dayData(d){return DB.days[d]||(DB.days[d]={tasks:[],note:''})}
+function dayView(){
+  const d=S.date,D=parseD(d),dd=DB.days[d]||{tasks:[],note:''};
+  const tasks=[...dd.tasks].sort((a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99'));
+  const connected=gTokenValid();
+  return `<div class="row" style="margin-bottom:.7rem"><button data-act="dprev">◀</button><h2 class="grow" style="text-align:center;margin:0">${DOWL[D.getDay()]}, ${D.getDate()} ${MONTHS[D.getMonth()].toLowerCase()} ${D.getFullYear()}</h2><button data-act="dnext">▶</button>
+    ${d!==today?'<button data-act="dtoday">Dziś</button>':''}</div>
+  <div class="card"><h3>Plan dnia</h3>
+    ${tasks.map(t=>`<div class="task ${t.done?'done':''}"><input type="checkbox" data-act="toggle" data-id="${t.id}" ${t.done?'checked':''}>
+      <span class="t">${t.time?`<b>${esc(t.time)}</b> `:''}${esc(t.text)}</span>
+      ${t.time&&connected&&!t.gid?`<button class="ghost" data-act="push" data-id="${t.id}" title="Dodaj do Kalendarza Google">➜ 📆</button>`:''}${t.gid?'<span class="mut" title="W Kalendarzu Google">📆✓</span>':''}
+      <button class="ghost dan" data-act="deltask" data-id="${t.id}">✕</button></div>`).join('')||'<p class="mut">Brak zadań na ten dzień.</p>'}
+    <form data-form="task" class="row" style="margin-top:.6rem"><input type="time" name="time" style="width:7.5rem"><input class="grow" name="text" placeholder="Nowe zadanie…" required><button class="pri">Dodaj</button></form></div>
+  <div class="card"><div class="row"><h3 class="grow">Kalendarz Google</h3>${connected?`<button class="ghost" data-act="grefresh">↻</button>`:`<button data-act="nav" data-v="settings">Połącz</button>`}</div>
+    ${connected?((gEv[d]||[]).map(e=>`<div class="ev"><b>${esc(e.time)}</b> ${esc(e.title)}</div>`).join('')||'<p class="mut">Nic w kalendarzu.</p>'):'<p class="mut">Nie połączono.</p>'}</div>
+  <div class="card"><h3>Notatka dnia</h3><textarea id="daynote" placeholder="Jak minął dzień, co ważne, myśli…">${esc(dd.note)}</textarea></div>`;
+}
+
+/* ============ miesiąc ============ */
+function monthView(){
+  const [y,m]=S.month.split('-').map(Number),first=new Date(y,m-1,1),off=(first.getDay()+6)%7,n=new Date(y,m,0).getDate();
+  let cells=DOW.map(x=>`<div class="dow">${x}</div>`).join('');
+  for(let i=0;i<off;i++)cells+='<div></div>';
+  for(let d=1;d<=n;d++){
+    const k=`${S.month}-${pad(d)}`,dd=DB.days[k],ts=dd?dd.tasks:[],ge=(gEv[k]||[]).length;
+    cells+=`<div class="cell ${k===today?'today':''}" data-act="goday" data-d="${k}"><b>${d}</b><div class="dots">${ts.slice(0,6).map(t=>`<i class="dot ${t.done?'dn':''}"></i>`).join('')}${ge?`<i class="dot g"></i>${ge>1?`<span class="mut">${ge}</span>`:''}`:''}</div></div>`;
+  }
+  const mg=(DB.months[S.month]||{}).goals||'';
+  return `<div class="row" style="margin-bottom:.7rem"><button data-act="mprev">◀</button><h2 class="grow" style="text-align:center;margin:0">${MONTHS[m-1]} ${y}</h2><button data-act="mnext">▶</button>${S.month!==today.slice(0,7)?'<button data-act="mtoday">Dziś</button>':''}</div>
+  <div class="grid">${cells}</div>
+  <p class="mut">● fioletowe – Twoje zadania · <span style="color:var(--acc2)">●</span> zielone – Kalendarz Google</p>
+  <div class="card"><h3>Cele i plan miesiąca</h3><textarea id="mgoals" placeholder="Co chcesz zrobić w tym miesiącu?">${esc(mg)}</textarea></div>`;
+}
+
+/* ============ Google Calendar (OAuth w przeglądarce, token tylko w pamięci) ============ */
+let gToken=null,gExp=0,gEv={};
+const gTokenValid=()=>!!gToken&&Date.now()<gExp;
+function gLoad(){return new Promise((res,rej)=>{
+  if(window.google&&google.accounts&&google.accounts.oauth2)return res();
+  const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=res;s.onerror=()=>rej(new Error('Nie udało się załadować logowania Google (sieć?)'));document.head.appendChild(s);
+})}
+async function gConnect(){
+  const id=(DB.gcal.clientId||'').trim();if(!id){toast('Najpierw wklej Client ID');return}
+  try{await gLoad()}catch(e){toast(e.message);return}
+  google.accounts.oauth2.initTokenClient({client_id:id,scope:'https://www.googleapis.com/auth/calendar.events',
+    callback:r=>{if(r.error){toast('Google: '+r.error);return}gToken=r.access_token;gExp=Date.now()+(r.expires_in-60)*1000;toast('Połączono z Kalendarzem Google');refreshEvents();render()}
+  }).requestAccessToken({prompt:''});
+}
+function gDisconnect(){if(gToken&&window.google)google.accounts.oauth2.revoke(gToken,()=>{});gToken=null;gEv={};render();toast('Rozłączono')}
+async function gApi(path,opt={}){
+  const r=await fetch('https://www.googleapis.com/calendar/v3/'+path,{...opt,headers:{Authorization:'Bearer '+gToken,'Content-Type':'application/json'}});
+  if(r.status===401){gToken=null;render();throw new Error('Sesja Google wygasła – połącz ponownie')}
+  if(!r.ok)throw new Error('Google API '+r.status);return r.json();
+}
+async function refreshEvents(){
+  if(!gTokenValid())return;
+  const [y,m]=S.month.split('-').map(Number);
+  const a=new Date(y,m-2,20),b=new Date(y,m,12);
+  try{
+    const j=await gApi(`calendars/primary/events?singleEvents=true&orderBy=startTime&maxResults=500&timeMin=${encodeURIComponent(a.toISOString())}&timeMax=${encodeURIComponent(b.toISOString())}`);
+    gEv={};
+    for(const e of j.items||[]){
+      if(e.status==='cancelled')continue;
+      if(e.start.date){ // całodniowe, end wyłącznie
+        for(let d=parseD(e.start.date),end=parseD(e.end.date);d<end;d.setDate(d.getDate()+1))(gEv[ymd(d)]||=[]).push({time:'cały dzień',title:e.summary||'(bez tytułu)'});
+      }else{
+        const s=new Date(e.start.dateTime);(gEv[ymd(s)]||=[]).push({time:`${pad(s.getHours())}:${pad(s.getMinutes())}`,title:e.summary||'(bez tytułu)'});
+      }
+    }
+    if(S.view==='day'||S.view==='month')render();
+  }catch(e){toast(e.message)}
+}
+async function pushTask(id){
+  const dd=dayData(S.date),t=dd.tasks.find(x=>x.id===id);if(!t||!t.time||!gTokenValid())return;
+  const s=new Date(`${S.date}T${t.time}`),e=new Date(s.getTime()+3600000),tz=Intl.DateTimeFormat().resolvedOptions().timeZone;
+  try{
+    const r=await gApi('calendars/primary/events',{method:'POST',body:JSON.stringify({summary:t.text,start:{dateTime:s.toISOString(),timeZone:tz},end:{dateTime:e.toISOString(),timeZone:tz}})});
+    t.gid=r.id;save();toast('Dodano do Kalendarza Google');refreshEvents();render();
+  }catch(x){toast(x.message)}
+}
+
+/* ============ ustawienia ============ */
+function settingsView(){
+  const ok=gTokenValid();
+  return `<div class="card"><h3>📆 Kalendarz Google</h3>
+    <p class="mut">Status: <b style="color:${ok?'var(--acc2)':'var(--mut)'}">${ok?'połączono':'nie połączono'}</b>. Token trzymany jest wyłącznie w pamięci karty – po zamknięciu aplikacji znika. Aplikacja widzi tylko wydarzenia i może je dodawać.</p>
+    <input id="cid" placeholder="Google OAuth Client ID (xxx.apps.googleusercontent.com)" value="${esc(DB.gcal.clientId)}">
+    <div class="row" style="margin-top:.6rem">${ok?'<button class="dan" data-act="gdisc">Rozłącz</button>':'<button class="pri" data-act="gconnect">Połącz z Google</button>'}</div>
+    <details style="margin-top:.8rem"><summary>Jak zdobyć Client ID (raz, ~3 min, za darmo)</summary><ol>
+      <li>Wejdź na <code>console.cloud.google.com</code>, utwórz projekt.</li>
+      <li>„APIs &amp; Services” → włącz <b>Google Calendar API</b>.</li>
+      <li>„OAuth consent screen” → External, dodaj siebie jako <b>Test user</b> (swój Gmail).</li>
+      <li>„Credentials” → Create credentials → <b>OAuth client ID</b> → Web application.</li>
+      <li>W „Authorized JavaScript origins” dodaj: <code>${esc(location.origin)}</code></li>
+      <li>Skopiuj Client ID i wklej wyżej. Gotowe – to nie jest sekret, można go trzymać w aplikacji.</li></ol></details></div>
+  <div class="card"><h3>🔐 Prywatność</h3>
+    <p class="mut">Wszystko jest szyfrowane (AES-256-GCM, klucz z hasła przez PBKDF2 600k) i leży tylko w pamięci tej przeglądarki. Żadnego serwera, żadnych analityk. Do sieci wychodzi wyłącznie Kalendarz Google, jeśli go podłączysz.</p>
+    <div class="row"><span class="grow">Auto-blokada po bezczynności</span><select id="lockmin" style="width:auto">${[1,5,15,30,60].map(v=>`<option value="${v}" ${DB.lockMin===v?'selected':''}>${v} min</option>`).join('')}</select></div></div>
+  <div class="card"><h3>💾 Kopia zapasowa i hasło</h3>
+    <div class="row"><button data-act="export">Eksportuj (zaszyfrowany plik)</button><button data-act="import">Importuj</button><button data-act="chpass">Zmień hasło</button></div>
+    <input type="file" id="imp" accept=".json,.mlg" class="hide">
+    <p class="mut">Pliki przeglądarki mogą zniknąć (czyszczenie danych, tryb prywatny) – rób eksport od czasu do czasu.</p></div>
+  <div class="card"><h3 style="color:var(--red)">Strefa zagrożenia</h3><button class="dan" data-act="wipe">Usuń wszystkie dane z tego urządzenia</button></div>`;
+}
+function download(name,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+
+/* ============ zdarzenia ============ */
+document.addEventListener('click',async e=>{
+  const el=e.target.closest('[data-act]');if(!el)return;
+  const a=el.dataset.act,id=el.dataset.id;
+  const shiftD=n=>{const D=parseD(S.date);D.setDate(D.getDate()+n);S.date=ymd(D);render()};
+  const shiftM=n=>{const [y,m]=S.month.split('-').map(Number),D=new Date(y,m-1+n,1);S.month=`${D.getFullYear()}-${pad(D.getMonth()+1)}`;render();refreshEvents()};
+  switch(a){
+    case'nav':S.view=el.dataset.v;S.q='';S.tag='';if(S.view==='month')S.month=S.date.slice(0,7);render();if(S.view==='day'||S.view==='month')refreshEvents();break;
+    case'lock':lockNow();break;
+    case'new':{const n={id:uid(),kind:el.dataset.kind,title:'',body:'',tags:[],pinned:false,created:Date.now(),updated:Date.now()};DB.notes.push(n);openEditor(n.id);break}
+    case'open':openEditor(id);break;
+    case'closeEd':closeEditor();break;
+    case'pin':{const n=DB.notes.find(x=>x.id===$('#modal').dataset.id);n.pinned=!n.pinned;save();openEditor(n.id);break}
+    case'delnote':if(confirm('Usunąć tę notatkę na zawsze?')){DB.notes=DB.notes.filter(x=>x.id!==$('#modal').dataset.id);closeEditor()}break;
+    case'tag':S.tag=S.tag===el.dataset.t?'':el.dataset.t;render();break;
+    case'dprev':shiftD(-1);break;case'dnext':shiftD(1);break;case'dtoday':S.date=today;render();break;
+    case'toggle':{const t=dayData(S.date).tasks.find(x=>x.id===id);t.done=!t.done;save();render();break}
+    case'deltask':{const d=dayData(S.date);d.tasks=d.tasks.filter(x=>x.id!==id);save();render();break}
+    case'push':pushTask(id);break;
+    case'grefresh':refreshEvents();break;
+    case'mprev':shiftM(-1);break;case'mnext':shiftM(1);break;case'mtoday':S.month=today.slice(0,7);render();refreshEvents();break;
+    case'goday':S.date=el.dataset.d;S.view='day';render();break;
+    case'gconnect':DB.gcal.clientId=$('#cid').value.trim();save();gConnect();break;
+    case'gdisc':gDisconnect();break;
+    case'export':download(`mlg-notes-${today}.mlg`,localStorage.getItem(VKEY)||await encrypt());break;
+    case'import':$('#imp').click();break;
+    case'chpass':{const p=prompt('Nowe hasło (min. 8 znaków):');if(!p)break;if(p.length<8){toast('Za krótkie');break}
+      if(prompt('Powtórz hasło:')!==p){toast('Hasła się różnią');break}
+      SALT=crypto.getRandomValues(new Uint8Array(16));KEY=await derive(p,SALT);await saveNow();toast('Hasło zmienione');break}
+    case'wipe':if(confirm('Na pewno? To skasuje WSZYSTKO z tego urządzenia. Nie da się cofnąć.')&&prompt('Wpisz USUŃ aby potwierdzić')==='USUŃ'){localStorage.removeItem(VKEY);DB=null;KEY=null;location.reload()}break;
+  }
+});
+document.addEventListener('submit',e=>{
+  const f=e.target.closest('[data-form="task"]');if(!f)return;e.preventDefault();
+  const t=f.text.value.trim();if(!t)return;
+  dayData(S.date).tasks.push({id:uid(),text:t,time:f.time.value,done:false});save();render();
+});
+document.addEventListener('input',e=>{
+  const id=e.target.id,M=$('#modal');
+  if(['nt','nb','ng'].includes(id)){
+    const n=DB.notes.find(x=>x.id===M.dataset.id);if(!n)return;
+    if(id==='nt')n.title=e.target.value;if(id==='nb')n.body=e.target.value;
+    if(id==='ng')n.tags=[...new Set(e.target.value.split(',').map(s=>s.trim().replace(/^#/,'').toLowerCase()).filter(Boolean))];
+    n.updated=Date.now();save();
+  }else if(id==='daynote'){dayData(S.date).note=e.target.value;save()}
+  else if(id==='mgoals'){(DB.months[S.month]||(DB.months[S.month]={})).goals=e.target.value;save()}
+  else if(id==='q'){S.q=e.target.value;const kind=S.view==='ideas'?'idea':'thought';$('#list').innerHTML=noteCards(kind)}
+  else if(id==='cid'){DB.gcal.clientId=e.target.value.trim();save()}
+});
+document.addEventListener('change',async e=>{
+  if(e.target.id==='lockmin'){DB.lockMin=+e.target.value;save();resetIdle()}
+  if(e.target.id==='imp'){
+    const f=e.target.files[0];if(!f)return;const raw=await f.text();
+    const p=prompt('Hasło do tej kopii:');if(!p)return;
+    try{const r=await openVault(raw,p);if(!confirm('Zastąpić obecne dane danymi z kopii?'))return;
+      DB=r.db;SALT=r.salt;KEY=r.key;await saveNow();toast('Zaimportowano');render()}
+    catch(x){toast('Złe hasło lub uszkodzony plik')}
+    e.target.value='';
+  }
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').classList.contains('hide'))closeEditor()});
+
+/* ============ start ============ */
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+showLock();
+</script>
+</body>
+</html>
