@@ -1,5 +1,5 @@
 // Offline cache tylko dla plików aplikacji. Żadne dane użytkownika tu nie trafiają.
-const C='mlg-notes-v1',FILES=['./','index.html','manifest.json','icon.svg'];
+const C='mlg-notes-v2',FILES=['./','index.html','manifest.json','icon.svg'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
