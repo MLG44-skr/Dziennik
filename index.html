@@ -140,12 +140,28 @@ async function saveNow(){if(!DB||!KEY)return;localStorage.setItem(VKEY,await enc
 let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(saveNow,400)};
 async function openVault(raw,pass){
   const o=JSON.parse(raw),salt=unb64(o.salt),key=await derive(pass,salt);
+  return {db:await decryptWith(o,key),salt,key};
+}
+async function decryptWith(o,key){
   const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(o.iv)},key,unb64(o.ct));
   const db=Object.assign(empty(),JSON.parse(dec.decode(pt)));
   for(const [d,v] of Object.entries(db.days)){ // stara notatka dnia -> dziennik
     if(v.note&&v.note.trim()){const j=db.journal[d]||(db.journal[d]={mood:0,good:'',grat:'',free:''});j.free=j.free?j.free:v.note;v.note=''}
   }
-  return {db,salt,key};
+  return db;
+}
+
+/* zapamiętanie urządzenia: niewyciągalny CryptoKey w IndexedDB */
+let REMEMBER=false;
+const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open('mlg-device',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+async function kv(mode,fn){const d=await idb();return new Promise((res,rej)=>{const t=d.transaction('k',mode),q=fn(t.objectStore('k'));t.oncomplete=()=>{d.close();res(q&&q.result)};t.onerror=()=>rej(t.error)})}
+const kvGet=()=>kv('readonly',o=>o.get('key')),kvSet=v=>kv('readwrite',o=>o.put(v,'key')),kvDel=()=>kv('readwrite',o=>o.delete('key'));
+async function remember(){await kvSet({key:KEY,salt:b64(SALT)});REMEMBER=true}
+async function forget(){try{await kvDel()}catch(e){}REMEMBER=false}
+async function boot(){
+  const raw=localStorage.getItem(VKEY);
+  if(raw){try{const st=await kvGet();if(st&&st.key){const o=JSON.parse(raw);DB=await decryptWith(o,st.key);KEY=st.key;SALT=unb64(o.salt);REMEMBER=true;startApp();return}}catch(e){await forget()}}
+  showLock();
 }
 
 /* ============ lock screen ============ */
@@ -158,9 +174,10 @@ function showLock(){
     <div class="mut">${fresh?'Pierwsze uruchomienie. Ustaw hasło, którym zaszyfrujemy wszystko na tym urządzeniu. <b>Nie da się go odzyskać</b> – jak je zgubisz, notatki przepadają.':'Wpisz hasło, żeby odblokować.'}</div>
     <input type="password" id="p1" placeholder="Hasło" autofocus required minlength="${fresh?8:1}">
     ${fresh?'<input type="password" id="p2" placeholder="Powtórz hasło" required minlength="8">':''}
+    <label class="row" style="justify-content:center;gap:.6rem;font:.85rem var(--sans);color:var(--mut);cursor:pointer"><input type="checkbox" id="rm"> Nie pytaj o hasło na tym urządzeniu</label>
     <button class="pri" id="lb">${fresh?'Utwórz sejf':'Odblokuj'}</button><div class="err" id="le"></div></form>`;
   $('#lf').onsubmit=async e=>{
-    e.preventDefault();const p=$('#p1').value,le=$('#le'),lb=$('#lb');
+    e.preventDefault();const p=$('#p1').value,rm=$('#rm').checked,le=$('#le'),lb=$('#lb');
     try{
       lb.disabled=true;le.textContent='Chwila…';
       if(fresh){
@@ -169,12 +186,13 @@ function showLock(){
       }else{
         const r=await openVault(localStorage.getItem(VKEY),p);DB=r.db;SALT=r.salt;KEY=r.key;
       }
+      if(rm)await remember();
       L.classList.add('hide');L.innerHTML='';startApp();
     }catch(x){le.textContent='Złe hasło.'}finally{lb.disabled=false}
   };
 }
-function lockNow(){clearTimeout(saveT);saveNow().finally(showLock)}
-let idleT;function resetIdle(){clearTimeout(idleT);if(DB)idleT=setTimeout(lockNow,(DB.lockMin||5)*60000)}
+function lockNow(){clearTimeout(saveT);saveNow().then(forget).finally(showLock)}
+let idleT;function resetIdle(){clearTimeout(idleT);if(DB&&!REMEMBER)idleT=setTimeout(lockNow,(DB.lockMin||5)*60000)}
 ['mousemove','keydown','touchstart','click'].forEach(e=>addEventListener(e,resetIdle,{passive:true}));
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&DB)saveNow()});
 addEventListener('beforeunload',()=>{if(DB)saveNow()});
@@ -355,7 +373,9 @@ function settingsView(){
       <li>Skopiuj Client ID i wklej wyżej. Gotowe – to nie jest sekret, można go trzymać w aplikacji.</li></ol></details></div>
   <div class="card"><h3>Prywatność</h3>
     <p class="mut">Wszystko jest szyfrowane (AES-256-GCM, klucz z hasła przez PBKDF2 600k) i leży tylko w pamięci tej przeglądarki. Żadnego serwera, żadnych analityk. Do sieci wychodzi wyłącznie Kalendarz Google, jeśli go podłączysz.</p>
-    <div class="row"><span class="grow">Auto-blokada po bezczynności</span><select id="lockmin" style="width:auto">${[1,5,15,30,60].map(v=>`<option value="${v}" ${DB.lockMin===v?'selected':''}>${v} min</option>`).join('')}</select></div></div>
+    <label class="row" style="cursor:pointer;margin-bottom:.8rem"><input type="checkbox" id="rem" ${REMEMBER?'checked':''}><span class="grow">Nie pytaj o hasło na tym urządzeniu</span></label>
+    <p class="mut" style="margin:-.3rem 0 .9rem">Klucz zostaje w tej przeglądarce (nie do odczytania jako tekst) i apka otwiera się sama, bez auto-blokady. Każdy, kto ma dostęp do odblokowanego telefonu/komputera i tej przeglądarki, zobaczy notatki. Przycisk kłódki wyloguje i znów zapyta o hasło.</p>
+    <div class="row"><span class="grow">Auto-blokada po bezczynności (gdy pytamy o hasło)</span><select id="lockmin" style="width:auto">${[1,5,15,30,60].map(v=>`<option value="${v}" ${DB.lockMin===v?'selected':''}>${v} min</option>`).join('')}</select></div></div>
   <div class="card"><h3>Kopia zapasowa i hasło</h3>
     <div class="row"><button data-act="export">Eksportuj (zaszyfrowany plik)</button><button data-act="import">Importuj</button><button data-act="chpass">Zmień hasło</button></div>
     <input type="file" id="imp" accept=".json,.mlg" class="hide">
@@ -396,8 +416,8 @@ document.addEventListener('click',async e=>{
     case'import':$('#imp').click();break;
     case'chpass':{const p=prompt('Nowe hasło (min. 8 znaków):');if(!p)break;if(p.length<8){toast('Za krótkie');break}
       if(prompt('Powtórz hasło:')!==p){toast('Hasła się różnią');break}
-      SALT=crypto.getRandomValues(new Uint8Array(16));KEY=await derive(p,SALT);await saveNow();toast('Hasło zmienione');break}
-    case'wipe':if(confirm('Na pewno? To skasuje WSZYSTKO z tego urządzenia. Nie da się cofnąć.')&&prompt('Wpisz USUŃ aby potwierdzić')==='USUŃ'){localStorage.removeItem(VKEY);DB=null;KEY=null;location.reload()}break;
+      SALT=crypto.getRandomValues(new Uint8Array(16));KEY=await derive(p,SALT);await saveNow();if(REMEMBER)await remember();toast('Hasło zmienione');break}
+    case'wipe':if(confirm('Na pewno? To skasuje WSZYSTKO z tego urządzenia. Nie da się cofnąć.')&&prompt('Wpisz USUŃ aby potwierdzić')==='USUŃ'){localStorage.removeItem(VKEY);await forget();DB=null;KEY=null;location.reload()}break;
   }
 });
 document.addEventListener('submit',e=>{
@@ -418,12 +438,13 @@ document.addEventListener('input',e=>{
   else if(id==='cid'){DB.gcal.clientId=e.target.value.trim();save()}
 });
 document.addEventListener('change',async e=>{
+  if(e.target.id==='rem'){if(e.target.checked)await remember();else await forget();resetIdle();toast(REMEMBER?'Zapamiętano to urządzenie':'Hasło znów wymagane')}
   if(e.target.id==='lockmin'){DB.lockMin=+e.target.value;save();resetIdle()}
   if(e.target.id==='imp'){
     const f=e.target.files[0];if(!f)return;const raw=await f.text();
     const p=prompt('Hasło do tej kopii:');if(!p)return;
     try{const r=await openVault(raw,p);if(!confirm('Zastąpić obecne dane danymi z kopii?'))return;
-      DB=r.db;SALT=r.salt;KEY=r.key;await saveNow();toast('Zaimportowano');render()}
+      DB=r.db;SALT=r.salt;KEY=r.key;await saveNow();if(REMEMBER)await remember();toast('Zaimportowano');render()}
     catch(x){toast('Złe hasło lub uszkodzony plik')}
     e.target.value='';
   }
@@ -432,7 +453,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').classL
 
 /* ============ start ============ */
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
-showLock();
+boot();
 </script>
 </body>
 </html>
