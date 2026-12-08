@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; connect-src 'self' https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://accounts.google.com; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://accounts.google.com; connect-src 'self' https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="theme-color" content="#0e0d0b">
@@ -94,6 +94,42 @@ ol{padding-left:1.2rem}li{margin:.2rem 0}
 code{background:var(--panel2);padding:.1rem .35rem;border-radius:5px;word-break:break-all;font-size:.85em}
 summary{cursor:pointer;color:var(--acc);font:.9rem var(--sans)}
 @media(max-width:560px){.cell{min-height:52px;font-size:.75rem}.hello h1{font-size:1.7rem}}
+
+:root{--paper:#1a1712;--rule:#2b261e;--margin:#6a4a40;--ln:2.9rem}
+@media (prefers-color-scheme:light){:root{--paper:#fffaf0;--rule:#e8dfca;--margin:#e3aea2}}
+.sheet{position:relative;background:var(--paper);border:1px solid var(--bd);border-radius:8px 18px 18px 8px;padding:1rem 1rem .5rem;margin-bottom:1rem;box-shadow:0 18px 40px -28px #000}
+.sheet .dh .big{font-size:1.9rem}
+.sh-head{display:flex;align-items:center;gap:.4rem;margin-bottom:.3rem}
+.sh-prog{display:flex;align-items:center;gap:.7rem;font:.8rem var(--sans);color:var(--mut);margin:.3rem 0 .7rem}
+.sh-prog i{flex:1;height:3px;background:var(--bd);border-radius:3px;overflow:hidden}.sh-prog b{display:block;height:100%;background:var(--acc)}
+.sh-foot{display:flex;justify-content:space-between;flex-wrap:wrap;padding:.5rem 0 .2rem}
+.center{text-align:center;margin-bottom:.4rem}
+.lines{position:relative}
+.lines::before{content:"";position:absolute;left:2.6rem;top:0;bottom:0;width:1px;background:var(--margin);opacity:.7}
+.line{display:flex;align-items:center;min-height:var(--ln);border-bottom:1px solid var(--rule);gap:.4rem}
+.line .mk{width:2.6rem;flex:none;display:grid;place-items:center;color:var(--mut);font:1rem var(--sans)}
+.line .t{flex:1;min-width:0;font-size:1.12rem;line-height:1.35;padding:.35rem 0 .35rem .6rem}
+.line .t b{font:600 .8rem var(--sans);color:var(--acc);margin-right:.45rem}
+.line.task.done .t{color:var(--mut);text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:var(--acc)}
+.line.ev .t,.line.ev .t b{color:var(--acc2)}
+.ghostin{background:none!important;border:0!important;border-radius:0!important;padding:.35rem 0 .35rem .6rem!important;font-size:1.12rem;flex:1;min-width:0}
+.sm{padding:.25rem .55rem;font-size:.78rem}
+.opts{padding:.6rem 0 .6rem 2.6rem}
+.optb{margin:.1rem 0 0 2.6rem}
+.chips{display:flex;gap:.35rem;flex-wrap:wrap;margin:.5rem 0}
+.chip{display:inline-flex;position:relative}
+.chip input{position:absolute;opacity:0;width:0;height:0;border:0;padding:0}
+.chip span{border:1px solid var(--bd);border-radius:99px;padding:.25rem .7rem;font:600 .8rem var(--sans);color:var(--mut);cursor:pointer;background:var(--panel2)}
+.chip input:checked+span{background:var(--acc);border-color:var(--acc);color:var(--acc-t)}
+.chip input:focus-visible+span{outline:2px solid var(--acc)}
+.wd{padding:.5rem .9rem .1rem}.wd.today{border-color:var(--acc)}
+.wdh{padding:.2rem 0;font-size:1.05rem}.wdh b{color:var(--acc);margin-right:.3rem;font-family:var(--sans);font-size:.8rem;letter-spacing:.08em;text-transform:uppercase}
+.imgw{margin:.8rem 0}.imgw img{width:100%;max-height:60vh;object-fit:contain;border-radius:10px;background:var(--panel2);display:block;margin-bottom:.4rem}
+.step{display:flex;align-items:center;gap:.6rem;padding:.5rem 0;border-bottom:1px solid var(--bd)}
+.step .t{flex:1;min-width:0}.step.done .t{text-decoration:line-through;color:var(--mut)}
+.step .plan{width:8.8rem;padding:.3rem .4rem;font-size:.8rem;flex:none}
+.pbar{height:3px;background:var(--bd);border-radius:3px;margin:.5rem 0;overflow:hidden}.pbar b{display:block;height:100%;background:var(--acc)}
+.card.fin{opacity:.55}
 </style>
 </head>
 <body>
@@ -126,7 +162,7 @@ const b64=a=>{a=new Uint8Array(a);let s='';for(let i=0;i<a.length;i+=8192)s+=Str
 const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const VKEY='mlg.vault';
 let DB=null,KEY=null,SALT=null;
-const empty=()=>({v:1,notes:[],days:{},months:{},journal:{},recurring:[],created:Date.now(),lastBackup:0,nag:0,gcal:{clientId:''},lockMin:5});
+const empty=()=>({v:1,notes:[],days:{},months:{},journal:{},recurring:[],projects:[],created:Date.now(),lastBackup:0,nag:0,gcal:{clientId:''},lockMin:5});
 async function derive(pass,salt){
   const k=await crypto.subtle.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveKey']);
   return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
@@ -199,43 +235,51 @@ addEventListener('beforeunload',()=>{if(DB)saveNow()});
 
 /* ============ stan UI ============ */
 const today=ymd(new Date());
-const S={view:'home',date:today,month:today.slice(0,7),q:'',tag:''};
-const TITLES={day:'Dzień',thoughts:'Rozmyślania',journal:'Dziennik',ideas:'Pomysły',month:'Miesiąc',settings:'Ustawienia'};
+const S={view:'home',date:today,month:today.slice(0,7),wk:'',q:'',tag:''};
+function weekStart(d){const D=parseD(d);D.setDate(D.getDate()-((D.getDay()+6)%7));return ymd(D)}
+S.wk=weekStart(today);
+const SDOW=['Nd','Pn','Wt','Śr','Cz','Pt','Sb'];
+const KIND_OF={ideas:'idea',thoughts:'thought',notebook:'note'};
+const KIND_TITLE={idea:'Pomysły',thought:'Rozmyślania',note:'Zeszyt'};
+const NEW_L={idea:'Nowy pomysł',thought:'Nowe rozmyślanie',note:'Nowa notatka'};
+const KIND_ONE={idea:'Pomysł',thought:'Rozmyślanie',note:'Notatka'};
 const ICO={gear:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
  lock:'<svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>'};
 function startApp(){$('#app').classList.remove('hide');resetIdle();render();if(gTokenValid())refreshEvents()}
 function render(){
-  const home=S.view==='home';
+  const home=S.view==='home',V=S.view;
   $('#hdr').innerHTML=(home?'<span class="logo">MLG <i>Notes</i></span>':'<button class="back" data-act="home">← Menu</button>')+'<span class="sp"></span>'
     +`<button class="ib" data-act="nav" data-v="settings" title="Ustawienia">${ICO.gear}</button><button class="ib" data-act="lock" title="Zablokuj">${ICO.lock}</button>`;
-  const V=S.view;
-  $('#main').innerHTML=home?homeView():V==='ideas'||V==='thoughts'?notesView(V==='ideas'?'idea':'thought'):V==='day'?dayView():V==='journal'?journalView():V==='month'?monthView():settingsView();
-  if(!home)$('#main').scrollTop=$('#main').scrollTop;
+  $('#main').innerHTML=home?homeView():KIND_OF[V]?notesView(KIND_OF[V]):V==='week'?weekView():V==='projects'?projectsView():V==='journal'?journalView():V==='month'?monthView():settingsView();
 }
 const plural=(n,a,b,c)=>n===1?a:(n%10>=2&&n%10<=4&&!(n%100>=12&&n%100<=14))?b:c;
+
+/* ============ ekran główny: kartka dnia + menu ============ */
 function homeView(){
-  const D=new Date(),dd=DB.days[today]||{tasks:[]},done=dd.tasks.filter(t=>t.done).length,j=DB.journal[today];
-  const cnt=k=>DB.notes.filter(n=>n.kind===k).length,c1=cnt('thought'),c2=cnt('idea');
-  const hour=D.getHours(),greet=hour<5?'Dobranoc':hour<12?'Dzień dobry':hour<18?'Cześć':'Dobry wieczór';
+  const D=new Date(),cnt=k=>DB.notes.filter(n=>n.kind===k).length,c1=cnt('thought'),c2=cnt('idea'),c3=cnt('note'),j=DB.journal[today];
+  const open=DB.projects.filter(p=>!p.done).length;
+  const wk=weekStart(today);let wt=0,wd=0;
+  for(let i=0;i<7;i++){const X=parseD(wk);X.setDate(X.getDate()+i);const v=DB.days[ymd(X)];if(v){wt+=v.tasks.length;wd+=v.tasks.filter(t=>t.done).length}}
   const B=[
-   ['day','Dzień',dd.tasks.length?`${done} z ${dd.tasks.length} zrobione`:'Nic jeszcze nie zaplanowane'],
+   ['week','Tydzień',wt?`${wd} z ${wt} ${plural(wt,'zadania','zadań','zadań')} w tym tygodniu`:'Cały tydzień na jednym ekranie'],
+   ['month','Miesiąc',MONTHS[D.getMonth()]+' '+D.getFullYear()],
+   ['projects','Projekty',open?`${open} ${plural(open,'aktywny projekt','aktywne projekty','aktywnych projektów')}`:'Cele i większe sprawy z krokami'],
+   ['notebook','Zeszyt',c3?`${c3} ${plural(c3,'notatka','notatki','notatek')}`:'Notatki, zdjęcia, tekst ze zdjęć'],
    ['thoughts','Rozmyślania',c1?`${c1} ${plural(c1,'wpis','wpisy','wpisów')}`:'Miejsce na myśli bez struktury'],
-   ['journal','Dziennik',j&&(j.mood||j.good||j.grat||j.free)?'Dzisiejszy wpis jest':'Dziś jeszcze pusto'],
-   ['ideas','Pomysły',c2?`${c2} ${plural(c2,'pomysł','pomysły','pomysłów')}`:'Zapisz pierwszy pomysł'],
-   ['month','Miesiąc',MONTHS[D.getMonth()]+' '+D.getFullYear()]];
+   ['journal','Dziennik',hasEntry(j)?'Dzisiejszy wpis jest':'Nastrój i trzy pytania na dziś'],
+   ['ideas','Pomysły',c2?`${c2} ${plural(c2,'pomysł','pomysły','pomysłów')}`:'Zapisz pierwszy pomysł']];
   const has=DB.notes.length||Object.keys(DB.journal).length||Object.keys(DB.days).length;
   const nag=has&&Date.now()-Math.max(DB.lastBackup||0,DB.created||0,DB.nag||0)>7*864e5;
-  return `<div class="hello"><div class="kick">${DOWL[D.getDay()]}, ${D.getDate()} ${MG[D.getMonth()]}</div><h1>${greet}.</h1></div>`
-   +(nag?`<div class="card"><div class="kick k">Kopia zapasowa</div><p style="color:var(--txt);max-height:none;font-size:1rem">${DB.lastBackup?'Minął tydzień od ostatniej kopii.':'Nie masz jeszcze kopii zapasowej.'} Dane są tylko w tej przeglądarce – jedno kliknięcie i masz zaszyfrowany plik.</p><div class="row"><button class="pri" data-act="export">Eksportuj teraz</button><button class="ghost" data-act="snooze">Później</button></div></div>`:'')
-   +`<form data-form="quick" class="card"><textarea name="t" placeholder="Co masz w głowie?" style="min-height:52px;background:none;border:0;padding:0" required></textarea><div class="row" style="margin-top:.4rem;flex-wrap:nowrap;justify-content:space-between"><select name="k" style="width:auto;padding:.4rem .6rem;font:.85rem var(--sans)"><option value="idea">Pomysł</option><option value="thought">Rozmyślanie</option></select><button class="pri">Zapisz</button></div></form>`
+  return (nag?`<div class="card"><div class="kick k">Kopia zapasowa</div><p style="color:var(--txt);max-height:none;font-size:1rem">${DB.lastBackup?'Minął tydzień od ostatniej kopii.':'Nie masz jeszcze kopii zapasowej.'} Dane są tylko w tej przeglądarce – jedno kliknięcie i masz zaszyfrowany plik.</p><div class="row"><button class="pri" data-act="export">Eksportuj teraz</button><button class="ghost" data-act="snooze">Później</button></div></div>`:'')
+   +carryCard()+sheetView()
+   +`<form data-form="quick" class="card"><textarea name="t" placeholder="Co masz w głowie?" style="min-height:52px;background:none;border:0;padding:0" required></textarea><div class="row" style="margin-top:.4rem;flex-wrap:nowrap;justify-content:space-between"><select name="k" style="width:auto;padding:.4rem .6rem;font:.85rem var(--sans)"><option value="idea">Pomysł</option><option value="thought">Rozmyślanie</option><option value="note">Notatka (Zeszyt)</option></select><button class="pri">Zapisz</button></div></form>`
    +B.map((b,i)=>`<button class="blk" data-act="nav" data-v="${b[0]}"><span class="n">0${i+1}</span><span class="b"><span class="t">${b[1]}</span><span class="s">${esc(b[2])}</span></span><span class="ar">→</span></button>`).join('');
 }
 
-/* ============ notatki ============ */
-const KIND_L={idea:'pomysł',thought:'rozmyślanie'};
+/* ============ notatki (Pomysły, Rozmyślania, Zeszyt) ============ */
 function notesView(kind){
   const tags=[...new Set(DB.notes.filter(n=>n.kind===kind).flatMap(n=>n.tags))].sort();
-  return `<div class="kick" style="margin:.3rem 0 .8rem">${kind==='idea'?'Pomysły':'Rozmyślania'}</div><div class="row" style="margin-bottom:.8rem"><input class="grow" id="q" placeholder="Szukaj…" value="${esc(S.q)}"><button class="pri" data-act="new" data-kind="${kind}">+ Nowy ${KIND_L[kind]}</button></div>
+  return `<div class="kick" style="margin:.3rem 0 .8rem">${KIND_TITLE[kind]}</div><div class="row" style="margin-bottom:.8rem"><input class="grow" id="q" placeholder="Szukaj…" value="${esc(S.q)}"><button class="pri" data-act="new" data-kind="${kind}">+ ${NEW_L[kind]}</button></div>
   <div id="tagbar" style="margin-bottom:.7rem">${tagBar(tags)}</div><div id="list">${noteCards(kind)}</div>`;
 }
 const tagBar=tags=>tags.map(t=>`<span class="tag ${S.tag===t?'on':''}" data-act="tag" data-t="${esc(t)}">#${esc(t)}</span> `).join('');
@@ -243,28 +287,81 @@ function noteCards(kind){
   const q=S.q.toLowerCase();
   const l=DB.notes.filter(n=>n.kind===kind&&(!S.tag||n.tags.includes(S.tag))&&(!q||(n.title+' '+n.body+' '+n.tags.join(' ')).toLowerCase().includes(q)))
     .sort((a,b)=>(b.pinned-a.pinned)||b.updated-a.updated);
-  if(!l.length)return `<p class="mut">Pusto. Kliknij „+ Nowy ${KIND_L[kind]}”.</p>`;
-  return l.map(n=>`<div class="card click" data-act="open" data-id="${n.id}"><h3>${n.pinned?'◆ ':''}${esc(n.title||'(bez tytułu)')}</h3><p>${esc(n.body)}</p>
-    <div class="row"><span class="mut">${new Date(n.updated).toLocaleString('pl')}</span>${n.tags.map(t=>`<span class="tag">#${esc(t)}</span>`).join('')}</div></div>`).join('');
+  if(!l.length)return `<p class="mut">Pusto. Kliknij „+ ${NEW_L[kind]}”.</p>`;
+  return l.map(n=>{const ni=(n.imgs||[]).length;return `<div class="card click" data-act="open" data-id="${n.id}"><h3>${n.pinned?'◆ ':''}${esc(n.title||'(bez tytułu)')}</h3><p>${esc(n.body)}</p>
+    <div class="row"><span class="mut">${new Date(n.updated).toLocaleString('pl')}</span>${ni?`<span class="mut">· ${ni} ${plural(ni,'zdjęcie','zdjęcia','zdjęć')}</span>`:''}${n.tags.map(t=>`<span class="tag">#${esc(t)}</span>`).join('')}</div></div>`}).join('');
 }
 function openEditor(id){
   const n=DB.notes.find(x=>x.id===id);if(!n)return;
-  const M=$('#modal');M.classList.remove('hide');M.dataset.id=id;
-  M.innerHTML=`<div class="box"><div class="row"><span class="kick grow">${n.kind==='idea'?'Pomysł':'Rozmyślanie'}</span>
+  const M=$('#modal');M.classList.remove('hide');M.dataset.id=id;M.dataset.kind='note';
+  M.innerHTML=`<div class="box"><div class="row" style="flex-wrap:nowrap"><span class="kick grow" style="min-width:0">${KIND_ONE[n.kind]}</span>
     <button data-act="pin" class="ghost">${n.pinned?'Odepnij':'Przypnij'}</button><button data-act="delnote" class="dan">Usuń</button><button data-act="closeEd" class="pri">Gotowe</button></div>
     <input id="nt" placeholder="Tytuł" value="${esc(n.title)}" style="margin:.6rem 0">
-    <textarea id="nb" placeholder="Pisz…" style="min-height:50vh">${esc(n.body)}</textarea>
+    <textarea id="nb" placeholder="Pisz…" style="min-height:38vh">${esc(n.body)}</textarea>
+    <div id="imgs"></div>
+    <div class="row" style="margin-top:.6rem"><button data-act="pickimg">+ Zdjęcie</button><span class="mut">Zdjęcia są szyfrowane i zostają na tym urządzeniu.</span></div><input type="file" id="addimg" accept="image/*" multiple class="hide">
     <input id="ng" placeholder="tagi po przecinku, np. praca, życie" value="${esc(n.tags.join(', '))}" style="margin-top:.6rem"></div>`;
-  $('#nb').focus();
+  $('#nb').focus();renderImgs(n);
 }
+function deleteNote(n){(n.imgs||[]).forEach(i=>delImg(i).catch(()=>{}));DB.notes=DB.notes.filter(x=>x!==n)}
 function closeEditor(){
-  const M=$('#modal'),n=DB.notes.find(x=>x.id===M.dataset.id);
-  if(n&&!n.title.trim()&&!n.body.trim())DB.notes=DB.notes.filter(x=>x!==n);
-  M.classList.add('hide');M.innerHTML='';save();render();
+  const M=$('#modal'),k=M.dataset.kind;
+  if(k==='note'){const n=DB.notes.find(x=>x.id===M.dataset.id);if(n&&!n.title.trim()&&!n.body.trim()&&!(n.imgs||[]).length)deleteNote(n)}
+  URLS.forEach(u=>URL.revokeObjectURL(u));URLS=[];
+  M.classList.add('hide');M.innerHTML='';M.dataset.kind='';save();render();
 }
 
-/* ============ dzień ============ */
-function recMatch(r,d){if(d<r.start||r.skip.includes(d))return false;const w=parseD(d).getDay();return r.rule==='daily'||(r.rule==='weekdays'&&w>=1&&w<=5)||(r.rule==='weekly'&&w===r.dow)}
+/* ============ zdjęcia (szyfrowane, w IndexedDB) + OCR lokalnie ============ */
+let URLS=[];
+const imgDB=()=>new Promise((res,rej)=>{const r=indexedDB.open('mlg-img',1);r.onupgradeneeded=()=>r.result.createObjectStore('i');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const imgOp=(mode,fn)=>imgDB().then(d=>new Promise((res,rej)=>{const t=d.transaction('i',mode),q=fn(t.objectStore('i'));t.oncomplete=()=>{d.close();res(q&&q.result)};t.onerror=()=>rej(t.error)}));
+const delImg=id=>imgOp('readwrite',s=>s.delete(id));
+const putRaw=(id,rec)=>imgOp('readwrite',s=>s.put(rec,id));
+const clearImgs=()=>imgOp('readwrite',s=>s.clear());
+async function putImg(id,blob){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},KEY,await blob.arrayBuffer());await putRaw(id,{iv,ct,type:blob.type||'image/jpeg'})}
+async function getImg(id){const v=await imgOp('readonly',s=>s.get(id));if(!v)return null;const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:v.iv},KEY,v.ct);return new Blob([pt],{type:v.type})}
+async function allImgs(){const d=await imgDB();return new Promise((res,rej)=>{const t=d.transaction('i','readonly'),st=t.objectStore('i'),k=st.getAllKeys(),v=st.getAll();t.oncomplete=()=>{d.close();const o={};k.result.forEach((id,i)=>o[id]=v.result[i]);res(o)};t.onerror=()=>rej(t.error)})}
+async function shrink(file,max=1800){
+  const u=URL.createObjectURL(file);
+  try{
+    const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('Nie da się otworzyć tego zdjęcia'));i.src=u});
+    const k=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');
+    c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    return await new Promise(r=>c.toBlob(r,'image/jpeg',.85));
+  }finally{URL.revokeObjectURL(u)}
+}
+async function renderImgs(n){
+  const box=$('#imgs');if(!box)return;URLS.forEach(u=>URL.revokeObjectURL(u));URLS=[];box.innerHTML='';
+  for(const id of n.imgs||[]){
+    const blob=await getImg(id).catch(()=>null);if(!blob||$('#imgs')!==box)continue;
+    const u=URL.createObjectURL(blob);URLS.push(u);
+    const w=document.createElement('div');w.className='imgw';
+    w.innerHTML=`<img src="${u}" alt="Zdjęcie"><div class="row"><button data-act="ocr" data-id="${id}">Tekst ze zdjęcia</button><button class="ghost dan" data-act="delimg" data-id="${id}">Usuń zdjęcie</button></div>`;
+    box.appendChild(w);
+  }
+}
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('Nie udało się wczytać modułu OCR'));document.head.appendChild(s)})}
+async function ocr(blob){
+  const base=new URL('vendor/tesseract/',location.href).href;
+  if(!window.Tesseract)await loadScript(base+'tesseract.min.js');
+  const w=await Tesseract.createWorker('pol',1,{workerPath:base+'worker.min.js',corePath:base,langPath:base+'lang',gzip:true,
+    logger:m=>{if(m.status==='recognizing text')toast('Rozpoznaję tekst… '+Math.round(m.progress*100)+'%')}});
+  try{return (await w.recognize(blob)).data.text}finally{await w.terminate()}
+}
+
+/* ============ kartka dnia ============ */
+function recMatch(r,d){
+  if(d<r.start||r.skip.includes(d))return false;const D=parseD(d),w=D.getDay();
+  switch(r.rule){
+    case'daily':return true;case'weekdays':return w>=1&&w<=5;case'weekly':return w===r.dow;case'days':return r.dows.includes(w);
+    case'monthly':{const last=new Date(D.getFullYear(),D.getMonth()+1,0).getDate();return D.getDate()===Math.min(r.dom,last)}
+  }return false;
+}
+function recDesc(r){
+  if(r.rule==='daily')return'codziennie';if(r.rule==='weekdays')return'w dni robocze';
+  if(r.rule==='weekly')return'co tydzień ('+SDOW[r.dow]+')';if(r.rule==='monthly')return'co miesiąc, '+r.dom+'.';
+  return[1,2,3,4,5,6,0].filter(w=>r.dows.includes(w)).map(w=>SDOW[w]).join(', ');
+}
 function ensureRec(d){for(const r of DB.recurring){if(!recMatch(r,d))continue;const dd=dayData(d);if(!dd.tasks.some(t=>t.rid===r.id))dd.tasks.push({id:uid(),text:r.text,time:r.time,done:false,rid:r.id})}}
 function overdue(){const out=[];for(const [d,v] of Object.entries(DB.days)){if(d>=today)continue;if(Date.now()-parseD(d)>30*864e5)continue;for(const t of v.tasks)if(!t.done&&!t.rid)out.push([d,t])}return out.sort((a,b)=>a[0].localeCompare(b[0]))}
 function carryCard(){
@@ -279,22 +376,73 @@ function dateNav(prev,next,tdy){
   const D=parseD(S.date);
   return `<div class="row" style="margin:.2rem 0 1rem"><button class="ib" data-act="${prev}">←</button><div class="dh"><span class="kick">${DOWL[D.getDay()]}</span><span class="big">${D.getDate()} ${MG[D.getMonth()]} ${D.getFullYear()}</span></div><button class="ib" data-act="${next}">→</button></div>${S.date!==today?`<div style="text-align:center;margin-bottom:.8rem"><button class="ghost" data-act="${tdy}">Wróć do dziś</button></div>`:''}`;
 }
-function dayView(){
-  const d=S.date;ensureRec(d);const dd=DB.days[d]||{tasks:[]};
-  const tasks=[...dd.tasks].sort((a,b)=>(a.done-b.done)||(a.time||'99:99').localeCompare(b.time||'99:99'));
-  const done=dd.tasks.filter(t=>t.done).length,tot=dd.tasks.length,connected=gTokenValid();
-  return dateNav('dprev','dnext','dtoday')+carryCard()+`<div class="card"><div class="row"><h3 class="grow">Do zrobienia</h3><span class="mut">${tot?`${done}/${tot}`:''}</span></div>
-    <div class="prog"><i style="width:${tot?done/tot*100:0}%"></i></div>
-    ${tasks.map(t=>`<div class="task ${t.done?'done':''}"><input type="checkbox" data-act="toggle" data-id="${t.id}" ${t.done?'checked':''}>
-      <span class="t">${t.time?`<b>${esc(t.time)}</b>`:''}${t.rid?'<span class="mut" title="Powtarzane">↻ </span>':''}${esc(t.text)}</span>
-      ${t.rid?`<button class="ghost" data-act="endrec" data-id="${t.id}" title="Zakończ powtarzanie">stop ↻</button>`:''}
-      ${t.time&&connected&&!t.gid&&!t.done?`<button class="ghost" data-act="push" data-id="${t.id}" title="Dodaj do Kalendarza Google">+ Google</button>`:''}${t.gid?'<span class="mut" title="W Kalendarzu Google">✓ Google</span>':''}
-      <button class="ghost dan" data-act="deltask" data-id="${t.id}">✕</button></div>`).join('')||'<p class="mut" style="margin:.4rem 0 1rem">Czysta karta. Dodaj pierwsze zadanie.</p>'}
-    <form data-form="task" style="margin-top:.7rem;display:flex;flex-direction:column;gap:.5rem"><div class="row" style="flex-wrap:nowrap"><input type="time" name="time" style="width:6.6rem;flex:none;padding:.6rem .5rem"><input class="grow" style="min-width:0" name="text" placeholder="Nowe zadanie…" required></div>
-    <div class="row"><select name="rep" style="flex:1;width:auto"><option value="">Bez powtarzania</option><option value="daily">Codziennie</option><option value="weekdays">W dni robocze</option><option value="weekly">Co tydzień</option></select><button class="pri">Dodaj</button></div></form></div>
-  <div class="card"><div class="row"><h3 class="grow">Kalendarz Google</h3>${connected?`<button class="ghost" data-act="grefresh">Odśwież</button>`:`<button data-act="nav" data-v="settings">Połącz</button>`}</div>
-    ${connected?((gEv[d]||[]).map(e=>`<div class="ev"><b>${esc(e.time)}</b>${esc(e.title)}</div>`).join('')||'<p class="mut">Nic w kalendarzu.</p>'):'<p class="mut">Nie połączono.</p>'}</div>`;
+const byTime=(a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99');
+const taskLine=(t,d,conn)=>`<div class="line task ${t.done?'done':''}"><span class="mk"><input type="checkbox" data-act="toggle" data-d="${d}" data-id="${t.id}" ${t.done?'checked':''} aria-label="Zrobione"></span><span class="t">${t.time?`<b>${esc(t.time)}</b>`:''}${esc(t.text)}${t.rid?' <span class="mut" title="Powtarzane">↻</span>':''}</span>${t.time&&conn&&!t.gid&&!t.done?`<button class="ghost sm" data-act="push" data-d="${d}" data-id="${t.id}">+ Google</button>`:''}${t.gid?'<span class="mut">✓ G</span>':''}<button class="ghost sm dan" data-act="deltask" data-d="${d}" data-id="${t.id}" aria-label="Usuń">✕</button></div>`;
+function sheetView(){
+  const d=S.date,D=parseD(d);ensureRec(d);const dd=DB.days[d]||{tasks:[]};
+  const tasks=[...dd.tasks].sort(byTime),done=dd.tasks.filter(t=>t.done).length,tot=dd.tasks.length,conn=gTokenValid(),evs=gEv[d]||[],isT=d===today;
+  return `<section class="sheet">
+   <div class="sh-head"><button class="ib" data-act="dprev" aria-label="Poprzedni dzień">←</button><div class="dh"><span class="kick">${isT?'Dziś · ':''}${DOWL[D.getDay()]}</span><span class="big">${D.getDate()} ${MG[D.getMonth()]}${D.getFullYear()!==new Date().getFullYear()?' '+D.getFullYear():''}</span></div><button class="ib" data-act="dnext" aria-label="Następny dzień">→</button></div>
+   ${!isT?`<div class="center"><button class="ghost" data-act="dtoday">Wróć do dziś</button></div>`:''}
+   <div class="sh-prog"><span>${tot?`${done} z ${tot}`:'Czysta kartka'}</span><i><b style="width:${tot?done/tot*100:0}%"></b></i></div>
+   <div class="lines">
+    ${tasks.map(t=>taskLine(t,d,conn)).join('')}
+    ${evs.map(e=>`<div class="line ev"><span class="mk">◷</span><span class="t"><b>${esc(e.time)}</b>${esc(e.title)}</span></div>`).join('')}
+    <form data-form="task">
+     <div class="line"><span class="mk">+</span><input name="text" class="ghostin" placeholder="Dopisz do kartki…" autocomplete="off" required><button class="pri sm">Dodaj</button></div>
+     <div class="opts hide"><div class="row"><span class="mut">Godzina:</span><input type="time" name="time" style="width:6.6rem"></div>
+      <div class="mut" style="margin-top:.7rem">Powtarzaj w dni:</div>
+      <div class="chips">${[1,2,3,4,5,6,0].map(w=>`<label class="chip"><input type="checkbox" name="dow" value="${w}"><span>${SDOW[w]}</span></label>`).join('')}</div>
+      <div class="row"><button type="button" class="ghost sm" data-act="preset" data-p="daily">Codziennie</button><button type="button" class="ghost sm" data-act="preset" data-p="weekdays">Dni robocze</button><button type="button" class="ghost sm" data-act="preset" data-p="none">Wyczyść</button><label class="chip"><input type="checkbox" name="mon"><span>Co miesiąc</span></label></div></div>
+     <button type="button" class="ghost sm optb" data-act="togopts">Godzina i powtarzanie ▾</button>
+    </form>
+   </div>
+   <div class="sh-foot"><button class="ghost" data-act="recs">↻ Powtarzane (${DB.recurring.length})</button>${conn?'<button class="ghost" data-act="grefresh">Odśwież Google</button>':'<button class="ghost" data-act="nav" data-v="settings">Połącz Google</button>'}</div>
+  </section>`;
 }
+function openRecs(){
+  const M=$('#modal');M.classList.remove('hide');M.dataset.kind='recs';M.dataset.id='';
+  M.innerHTML=`<div class="box"><div class="row" style="flex-wrap:nowrap"><span class="kick grow" style="min-width:0">Powtarzane zadania</span><button class="pri" data-act="closeEd">Gotowe</button></div><div style="margin-top:.6rem">`
+   +(DB.recurring.length?DB.recurring.map(r=>`<div class="step"><span class="t">${r.time?`<b style="color:var(--acc)">${esc(r.time)}</b> `:''}${esc(r.text)}<br><span class="mut">${recDesc(r)}</span></span><button class="ghost dan sm" data-act="delrec" data-id="${r.id}">Usuń</button></div>`).join(''):'<p class="mut">Nic się jeszcze nie powtarza. Na kartce otwórz „Godzina i powtarzanie” i zaznacz dni, np. Pn dla poniedziałkowego treningu.</p>')+'</div></div>';
+}
+
+/* ============ tydzień ============ */
+function weekView(){
+  const mon=parseD(S.wk),days=[...Array(7)].map((_,i)=>{const D=new Date(mon);D.setDate(D.getDate()+i);return ymd(D)}),last=parseD(days[6]),conn=gTokenValid();
+  const title=mon.getMonth()===last.getMonth()?`${mon.getDate()}–${last.getDate()} ${MG[last.getMonth()]}`:`${mon.getDate()} ${MG[mon.getMonth()]} – ${last.getDate()} ${MG[last.getMonth()]}`;
+  return `<div class="row" style="margin:.2rem 0 1rem"><button class="ib" data-act="wprev">←</button><div class="dh"><span class="kick">Tydzień</span><span class="big">${title}</span></div><button class="ib" data-act="wnext">→</button></div>
+  ${S.wk!==weekStart(today)?'<div class="center" style="margin-bottom:.8rem"><button class="ghost" data-act="wtoday">Wróć do tego tygodnia</button></div>':''}`
+  +days.map(k=>{ensureRec(k);const dd=DB.days[k]||{tasks:[]},D=parseD(k),evs=gEv[k]||[],done=dd.tasks.filter(t=>t.done).length;
+    return `<section class="card wd ${k===today?'today':''}"><div class="row"><button class="ghost wdh" data-act="goday" data-d="${k}"><b>${DOW[(D.getDay()+6)%7]}</b>${D.getDate()} ${MG[D.getMonth()]}</button><span class="grow"></span><span class="mut">${dd.tasks.length?`${done}/${dd.tasks.length}`:''}</span></div>
+     <div class="lines">${[...dd.tasks].sort(byTime).map(t=>taskLine(t,k,conn)).join('')}${evs.map(e=>`<div class="line ev"><span class="mk">◷</span><span class="t"><b>${esc(e.time)}</b>${esc(e.title)}</span></div>`).join('')}
+     <form data-form="wtask" data-d="${k}" class="line"><span class="mk">+</span><input name="text" class="ghostin" placeholder="Dopisz…" autocomplete="off" required><button class="pri sm">+</button></form></div></section>`}).join('');
+}
+
+/* ============ projekty ============ */
+const daysTo=d=>Math.round((parseD(d)-parseD(today))/864e5);
+function dlText(d){const n=daysTo(d),D=parseD(d),b=`${D.getDate()} ${MG[D.getMonth()]}`;return n<0?`${b} · po terminie (${-n} ${plural(-n,'dzień','dni','dni')})`:n===0?`${b} · dziś`:`${b} · za ${n} ${plural(n,'dzień','dni','dni')}`}
+function projectsView(){
+  const ps=[...DB.projects].sort((a,b)=>(!!a.done-!!b.done)||((a.deadline||'9')>(b.deadline||'9')?1:-1)||(a.created-b.created));
+  return `<div class="kick" style="margin:.3rem 0 .8rem">Projekty</div><div class="row" style="margin-bottom:.8rem"><span class="grow mut">Cele i większe sprawy podzielone na kroki.</span><button class="pri" data-act="newproj">+ Nowy projekt</button></div>`
+   +(ps.length?ps.map(p=>{const dn=p.steps.filter(s=>s.done).length,tot=p.steps.length;
+     return `<div class="card click ${p.done?'fin':''}" data-act="openproj" data-id="${p.id}"><h3>${p.done?'✓ ':''}${esc(p.title||'(bez nazwy)')}</h3>
+      <div class="pbar"><b style="width:${tot?dn/tot*100:0}%"></b></div>
+      <div class="row"><span class="mut">${tot?`${dn} z ${tot} ${plural(tot,'kroku','kroków','kroków')}`:'Bez kroków'}</span>${p.deadline&&!p.done?`<span class="mut" style="${daysTo(p.deadline)<0?'color:var(--red)':''}">· ${dlText(p.deadline)}</span>`:''}</div></div>`}).join(''):'<p class="mut">Pusto. Dodaj projekt, np. „Remont”, „Nauka hiszpańskiego”, „Prezent dla mamy”.</p>');
+}
+function openProject(id){
+  const p=DB.projects.find(x=>x.id===id);if(!p)return;
+  const M=$('#modal');M.classList.remove('hide');M.dataset.id=id;M.dataset.kind='project';
+  const dn=p.steps.filter(s=>s.done).length,tot=p.steps.length;
+  M.innerHTML=`<div class="box"><div class="row" style="flex-wrap:nowrap"><span class="kick grow" style="min-width:0">Projekt</span><button class="ghost" data-act="projdone">${p.done?'Wznów':'Zakończ'}</button><button class="ghost dan" data-act="delproj">Usuń</button><button class="pri" data-act="closeEd">Gotowe</button></div>
+   <input id="pt" placeholder="Nazwa projektu / celu" value="${esc(p.title)}" style="margin:.6rem 0;font-size:1.3rem">
+   <div class="row" style="margin-bottom:.6rem"><span class="mut">Termin:</span><input type="date" id="pd" value="${p.deadline||''}" style="width:auto"></div>
+   <textarea id="pn" placeholder="Po co to robisz, opis, notatki…" style="min-height:80px">${esc(p.note||'')}</textarea>
+   <div class="kick" style="margin:1.1rem 0 .2rem">Kroki ${tot?`${dn}/${tot}`:''}</div><div class="pbar"><b style="width:${tot?dn/tot*100:0}%"></b></div>
+   <p class="mut" style="margin:.2rem 0 .4rem">Ustaw datę przy kroku, a trafi na kartkę tego dnia.</p>
+   ${p.steps.map(s=>`<div class="step ${s.done?'done':''}"><input type="checkbox" data-act="stepdone" data-id="${s.id}" ${s.done?'checked':''}><span class="t">${esc(s.text)}</span><input type="date" class="plan" data-sid="${s.id}" value="${s.planned||''}" title="Zaplanuj na dzień"><button class="ghost dan sm" data-act="delstep" data-id="${s.id}">✕</button></div>`).join('')}
+   <form data-form="step" class="row" style="margin-top:.7rem;flex-wrap:nowrap"><input class="grow" style="min-width:0" name="text" placeholder="Dodaj krok…" autocomplete="off" required><button class="pri">Dodaj</button></form></div>`;
+}
+function syncStep(sid,done){for(const p of DB.projects){const s=p.steps.find(x=>x.id===sid);if(s){s.done=done}}for(const v of Object.values(DB.days))for(const t of v.tasks)if(t.sid===sid)t.done=done}
 
 /* ============ dziennik ============ */
 const MOODS=['Ciężko','Słabo','Ok','Dobrze','Świetnie'];
@@ -378,9 +526,9 @@ async function refreshEvents(){
     if(S.view==='day'||S.view==='month')render();
   }catch(e){toast(e.message)}
 }
-async function pushTask(id){
-  const dd=dayData(S.date),t=dd.tasks.find(x=>x.id===id);if(!t||!t.time||!gTokenValid())return;
-  const s=new Date(`${S.date}T${t.time}`),e=new Date(s.getTime()+3600000),tz=Intl.DateTimeFormat().resolvedOptions().timeZone;
+async function pushTask(id,d=S.date){
+  const dd=dayData(d),t=dd.tasks.find(x=>x.id===id);if(!t||!t.time||!gTokenValid())return;
+  const s=new Date(`${d}T${t.time}`),e=new Date(s.getTime()+3600000),tz=Intl.DateTimeFormat().resolvedOptions().timeZone;
   try{
     const r=await gApi('calendars/primary/events',{method:'POST',body:JSON.stringify({summary:t.text,start:{dateTime:s.toISOString(),timeZone:tz},end:{dateTime:e.toISOString(),timeZone:tz}})});
     t.gid=r.id;save();toast('Dodano do Kalendarza Google');refreshEvents();render();
@@ -418,57 +566,83 @@ function download(name,text){const a=document.createElement('a');a.href=URL.crea
 document.addEventListener('click',async e=>{
   const el=e.target.closest('[data-act]');if(!el)return;
   const a=el.dataset.act,id=el.dataset.id;
-  const shiftD=n=>{const D=parseD(S.date);D.setDate(D.getDate()+n);S.date=ymd(D);render()};
+  const shiftD=n=>{const D=parseD(S.date);D.setDate(D.getDate()+n);S.date=ymd(D);const m=S.date.slice(0,7);render();if(m!==S.month){S.month=m;refreshEvents()}};
   const shiftM=n=>{const [y,m]=S.month.split('-').map(Number),D=new Date(y,m-1+n,1);S.month=`${D.getFullYear()}-${pad(D.getMonth()+1)}`;render();refreshEvents()};
   switch(a){
     case'home':S.view='home';render();window.scrollTo(0,0);break;
-    case'nav':S.view=el.dataset.v;S.q='';S.tag='';if(S.view==='month')S.month=S.date.slice(0,7);render();$('#main').scrollTop=0;if(S.view==='day'||S.view==='month')refreshEvents();break;
+    case'nav':S.view=el.dataset.v;S.q='';S.tag='';if(S.view==='month')S.month=S.date.slice(0,7);if(S.view==='week'){S.wk=weekStart(today);S.month=S.wk.slice(0,7)}render();$('#main').scrollTop=0;window.scrollTo(0,0);if(['month','week','home'].includes(S.view))refreshEvents();break;
     case'jprev':shiftD(-1);break;case'jnext':shiftD(1);break;case'jtoday':S.date=today;render();break;
     case'mood':{const j=jData(S.date);j.mood=j.mood===+el.dataset.m?0:+el.dataset.m;save();render();break}
     case'goj':S.date=el.dataset.d;render();$('#main').scrollTop=0;break;
     case'lock':lockNow();break;
-    case'new':{const n={id:uid(),kind:el.dataset.kind,title:'',body:'',tags:[],pinned:false,created:Date.now(),updated:Date.now()};DB.notes.push(n);openEditor(n.id);break}
+    case'new':{const n={id:uid(),kind:el.dataset.kind,title:'',body:'',tags:[],imgs:[],pinned:false,created:Date.now(),updated:Date.now()};DB.notes.push(n);openEditor(n.id);break}
     case'open':openEditor(id);break;
     case'closeEd':closeEditor();break;
     case'pin':{const n=DB.notes.find(x=>x.id===$('#modal').dataset.id);n.pinned=!n.pinned;save();openEditor(n.id);break}
-    case'delnote':if(confirm('Usunąć tę notatkę na zawsze?')){DB.notes=DB.notes.filter(x=>x.id!==$('#modal').dataset.id);closeEditor()}break;
+    case'delnote':if(confirm('Usunąć tę notatkę na zawsze?')){const n=DB.notes.find(x=>x.id===$('#modal').dataset.id);if(n)deleteNote(n);closeEditor()}break;
     case'tag':S.tag=S.tag===el.dataset.t?'':el.dataset.t;render();break;
     case'dprev':shiftD(-1);break;case'dnext':shiftD(1);break;case'dtoday':S.date=today;render();break;
-    case'toggle':{const t=dayData(S.date).tasks.find(x=>x.id===id);t.done=!t.done;save();render();break}
-    case'deltask':{const d=dayData(S.date),t=d.tasks.find(x=>x.id===id);if(t&&t.rid){const r=DB.recurring.find(x=>x.id===t.rid);if(r)r.skip.push(S.date)}d.tasks=d.tasks.filter(x=>x.id!==id);save();render();break}
-    case'endrec':{const d=dayData(S.date),t=d.tasks.find(x=>x.id===id);if(!t||!t.rid||!confirm('Zakończyć powtarzanie tego zadania? Przyszłe, niezrobione wystąpienia znikną.'))break;
-      const rid=t.rid;DB.recurring=DB.recurring.filter(r=>r.id!==rid);delete t.rid;
-      for(const [k,v] of Object.entries(DB.days))if(k>today)v.tasks=v.tasks.filter(x=>!(x.rid===rid&&!x.done));save();render();break}
+    case'toggle':{const d=el.dataset.d||S.date,t=dayData(d).tasks.find(x=>x.id===id);t.done=!t.done;if(t.sid)syncStep(t.sid,t.done);save();render();break}
+    case'deltask':{const d=el.dataset.d||S.date,dd=dayData(d),t=dd.tasks.find(x=>x.id===id);if(t&&t.rid){const r=DB.recurring.find(x=>x.id===t.rid);if(r)r.skip.push(d)}if(t&&t.sid)for(const p of DB.projects)for(const st of p.steps)if(st.id===t.sid&&st.planned===d)st.planned='';dd.tasks=dd.tasks.filter(x=>x.id!==id);save();render();break}
+    case'togopts':{const f=el.closest('form'),o=f.querySelector('.opts');o.classList.toggle('hide');el.textContent='Godzina i powtarzanie '+(o.classList.contains('hide')?'▾':'▴');break}
+    case'preset':{const f=el.closest('form'),p=el.dataset.p;f.querySelector('[name=mon]').checked=false;f.querySelectorAll('[name=dow]').forEach(c=>{const w=+c.value;c.checked=p==='daily'||(p==='weekdays'&&w>=1&&w<=5)});break}
+    case'recs':openRecs();break;
+    case'delrec':{if(!confirm('Usunąć to powtarzanie? Przyszłe, niezrobione wystąpienia znikną.'))break;DB.recurring=DB.recurring.filter(r=>r.id!==id);for(const [k,v] of Object.entries(DB.days))if(k>=today)v.tasks=v.tasks.filter(x=>!(x.rid===id&&!x.done));save();openRecs();break}
     case'carry':moveToToday(el.dataset.d,id);save();render();break;
     case'carryall':overdue().forEach(([d,t])=>moveToToday(d,t.id));save();render();toast('Przeniesiono na dziś');break;
     case'dropold':{const v=DB.days[el.dataset.d];v.tasks=v.tasks.filter(x=>x.id!==id);save();render();break}
     case'snooze':DB.nag=Date.now();save();render();break;
-    case'push':pushTask(id);break;
+    case'push':pushTask(id,el.dataset.d);break;
     case'grefresh':refreshEvents();break;
     case'mprev':shiftM(-1);break;case'mnext':shiftM(1);break;case'mtoday':S.month=today.slice(0,7);render();refreshEvents();break;
-    case'goday':S.date=el.dataset.d;S.view='day';render();break;
+    case'goday':S.date=el.dataset.d;S.view='home';render();window.scrollTo(0,0);$('#main').scrollTop=0;break;
+    case'wprev':case'wnext':{const D=parseD(S.wk);D.setDate(D.getDate()+(a==='wnext'?7:-7));S.wk=ymd(D);S.month=S.wk.slice(0,7);render();refreshEvents();break}
+    case'wtoday':S.wk=weekStart(today);S.month=S.wk.slice(0,7);render();refreshEvents();break;
+    case'pickimg':$('#addimg').click();break;
+    case'delimg':{const n=DB.notes.find(x=>x.id===$('#modal').dataset.id);if(!n||!confirm('Usunąć to zdjęcie?'))break;n.imgs=n.imgs.filter(x=>x!==id);await delImg(id);save();renderImgs(n);break}
+    case'ocr':{const n=DB.notes.find(x=>x.id===$('#modal').dataset.id);if(!n)break;el.disabled=true;
+      try{toast('Rozpoznaję tekst… (za pierwszym razem chwilę trwa)');const blob=await getImg(id),txt=(await ocr(blob)).trim();
+        if(!txt){toast('Nie znalazłem tekstu na tym zdjęciu');break}
+        n.body=(n.body?n.body.replace(/\s+$/,'')+'\n\n':'')+txt;n.updated=Date.now();const ta=$('#nb');if(ta)ta.value=n.body;save();toast('Dodano tekst do notatki. Sprawdź literówki')}
+      catch(x){toast('OCR się nie udał: '+x.message)}finally{el.disabled=false}break}
+    case'newproj':{const p={id:uid(),title:'',note:'',deadline:'',steps:[],done:false,created:Date.now()};DB.projects.push(p);openProject(p.id);break}
+    case'openproj':openProject(id);break;
+    case'projdone':{const p=DB.projects.find(x=>x.id===$('#modal').dataset.id);p.done=!p.done;save();closeEditor();break}
+    case'delproj':{const p=DB.projects.find(x=>x.id===$('#modal').dataset.id);if(!confirm('Usunąć ten projekt? Niezrobione zadania z kartki też znikną.'))break;
+      for(const v of Object.values(DB.days))v.tasks=v.tasks.filter(t=>!(t.pid===p.id&&!t.done));DB.projects=DB.projects.filter(x=>x!==p);closeEditor();break}
+    case'stepdone':{const p=DB.projects.find(x=>x.id===$('#modal').dataset.id),st=p.steps.find(x=>x.id===id);syncStep(id,!st.done);save();openProject(p.id);break}
+    case'delstep':{const p=DB.projects.find(x=>x.id===$('#modal').dataset.id);for(const v of Object.values(DB.days))v.tasks=v.tasks.filter(t=>!(t.sid===id&&!t.done));p.steps=p.steps.filter(x=>x.id!==id);save();openProject(p.id);break}
+
     case'gconnect':DB.gcal.clientId=$('#cid').value.trim();save();gConnect();break;
     case'gdisc':gDisconnect();break;
-    case'export':DB.lastBackup=Date.now();await saveNow();download(`mlg-notes-${today}.mlg`,localStorage.getItem(VKEY));if(S.view==='home')render();toast('Kopia zapisana. Trzymaj ją w bezpiecznym miejscu');break;
+    case'export':{DB.lastBackup=Date.now();await saveNow();const vault=JSON.parse(localStorage.getItem(VKEY)),imgs=await allImgs();let out;
+      if(Object.keys(imgs).length){const o={};for(const [k,v] of Object.entries(imgs))o[k]={iv:b64(v.iv),ct:b64(v.ct),type:v.type};out=JSON.stringify({format:2,vault,imgs:o})}else out=JSON.stringify(vault);
+      download(`mlg-notes-${today}.mlg`,out);if(S.view==='home')render();toast('Kopia zapisana. Trzymaj ją w bezpiecznym miejscu');break}
     case'import':$('#imp').click();break;
     case'chpass':{const p=prompt('Nowe hasło (min. 8 znaków):');if(!p)break;if(p.length<8){toast('Za krótkie');break}
       if(prompt('Powtórz hasło:')!==p){toast('Hasła się różnią');break}
-      SALT=crypto.getRandomValues(new Uint8Array(16));KEY=await derive(p,SALT);await saveNow();if(REMEMBER)await remember();toast('Hasło zmienione');break}
-    case'wipe':if(confirm('Na pewno? To skasuje WSZYSTKO z tego urządzenia. Nie da się cofnąć.')&&prompt('Wpisz USUŃ aby potwierdzić')==='USUŃ'){localStorage.removeItem(VKEY);await forget();DB=null;KEY=null;location.reload()}break;
+      try{const old=KEY,imgs=await allImgs(),ns=crypto.getRandomValues(new Uint8Array(16)),nk=await derive(p,ns),recs={};
+        for(const [id,v] of Object.entries(imgs)){const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:v.iv},old,v.ct),iv=crypto.getRandomValues(new Uint8Array(12));recs[id]={iv,ct:await crypto.subtle.encrypt({name:'AES-GCM',iv},nk,pt),type:v.type}}
+        for(const [id,r] of Object.entries(recs))await putRaw(id,r);
+        SALT=ns;KEY=nk;await saveNow();if(REMEMBER)await remember();toast('Hasło zmienione')}catch(x){toast('Nie udało się zmienić hasła')}break}
+    case'wipe':if(confirm('Na pewno? To skasuje WSZYSTKO z tego urządzenia. Nie da się cofnąć.')&&prompt('Wpisz USUŃ aby potwierdzić')==='USUŃ'){localStorage.removeItem(VKEY);await forget();try{await clearImgs()}catch(x){}DB=null;KEY=null;location.reload()}break;
   }
 });
 document.addEventListener('submit',e=>{
-  const f=e.target.closest('[data-form]');if(!f)return;e.preventDefault();
-  if(f.dataset.form==='quick'){
-    const t=f.t.value.trim();if(!t)return;const kind=f.k.value,line=t.split('\n')[0],one=!t.includes('\n')&&t.length<=60;
-    DB.notes.push({id:uid(),kind,title:one?t:(line.length>60?line.slice(0,57)+'…':line),body:one?'':t,tags:[],pinned:false,created:Date.now(),updated:Date.now()});
-    save();render();toast('Zapisano w: '+(kind==='idea'?'Pomysły':'Rozmyślania'));return;
+  const f=e.target.closest('[data-form]');if(!f)return;e.preventDefault();const kind=f.dataset.form;
+  if(kind==='quick'){
+    const t=f.t.value.trim();if(!t)return;const k=f.k.value,line=t.split('\n')[0],one=!t.includes('\n')&&t.length<=60;
+    DB.notes.push({id:uid(),kind:k,title:one?t:(line.length>60?line.slice(0,57)+'…':line),body:one?'':t,tags:[],imgs:[],pinned:false,created:Date.now(),updated:Date.now()});
+    save();render();toast('Zapisano w: '+KIND_TITLE[k]);return;
   }
+  if(kind==='step'){const p=DB.projects.find(x=>x.id===$('#modal').dataset.id),t=f.text.value.trim();if(!p||!t)return;p.steps.push({id:uid(),text:t,done:false,planned:''});save();openProject(p.id);return}
   const t=f.text.value.trim();if(!t)return;
-  const rule=f.rep.value;
-  if(rule){const r={id:uid(),text:t,time:f.time.value,rule,start:S.date,dow:parseD(S.date).getDay(),skip:[]};DB.recurring.push(r);ensureRec(S.date);
-    if(!recMatch(r,S.date)){const D=parseD(S.date);for(let i=1;i<8;i++){D.setDate(D.getDate()+1);if(recMatch(r,ymd(D))){toast('Pierwszy raz: '+DOWL[D.getDay()]+', '+D.getDate()+' '+MG[D.getMonth()]);break}}}}
-  else dayData(S.date).tasks.push({id:uid(),text:t,time:f.time.value,done:false});
+  if(kind==='wtask'){dayData(f.dataset.d).tasks.push({id:uid(),text:t,time:'',done:false});save();render();return}
+  const d=S.date,dows=[...f.querySelectorAll('[name=dow]:checked')].map(x=>+x.value),mon=f.querySelector('[name=mon]').checked;
+  const rule=mon?'monthly':dows.length===7?'daily':dows.length?'days':'';
+  if(rule){const r={id:uid(),text:t,time:f.time.value,rule,start:d,dows,dom:parseD(d).getDate(),skip:[]};DB.recurring.push(r);ensureRec(d);
+    if(!recMatch(r,d)){const D=parseD(d);for(let i=1;i<40;i++){D.setDate(D.getDate()+1);if(recMatch(r,ymd(D))){toast('Pierwszy raz: '+DOWL[D.getDay()]+', '+D.getDate()+' '+MG[D.getMonth()]);break}}}}
+  else dayData(d).tasks.push({id:uid(),text:t,time:f.time.value,done:false});
   save();render();
 });
 document.addEventListener('input',e=>{
@@ -480,16 +654,31 @@ document.addEventListener('input',e=>{
     n.updated=Date.now();save();
   }else if(id==='jgood'||id==='jgrat'||id==='jfree'){jData(S.date)[id.slice(1)]=e.target.value;save()}
   else if(id==='mgoals'){(DB.months[S.month]||(DB.months[S.month]={})).goals=e.target.value;save()}
-  else if(id==='q'){S.q=e.target.value;const kind=S.view==='ideas'?'idea':'thought';$('#list').innerHTML=noteCards(kind)}
+  else if(id==='pt'||id==='pd'||id==='pn'){const p=DB.projects.find(x=>x.id===M.dataset.id);if(p){if(id==='pt')p.title=e.target.value;if(id==='pd')p.deadline=e.target.value;if(id==='pn')p.note=e.target.value;save()}}
+  else if(id==='q'){S.q=e.target.value;$('#list').innerHTML=noteCards(KIND_OF[S.view])}
   else if(id==='cid'){DB.gcal.clientId=e.target.value.trim();save()}
 });
 document.addEventListener('change',async e=>{
   if(e.target.id==='rem'){if(e.target.checked)await remember();else await forget();resetIdle();toast(REMEMBER?'Zapamiętano to urządzenie':'Hasło znów wymagane')}
   if(e.target.id==='lockmin'){DB.lockMin=+e.target.value;save();resetIdle()}
+  if(e.target.id==='addimg'){
+    const n=DB.notes.find(x=>x.id===$('#modal').dataset.id);if(!n)return;(n.imgs||(n.imgs=[]));
+    try{toast('Dodaję zdjęcia…');for(const f of e.target.files){const blob=await shrink(f),id=uid();await putImg(id,blob);n.imgs.push(id)}n.updated=Date.now();save();renderImgs(n);toast('Dodano')}
+    catch(x){toast('Nie udało się dodać zdjęcia: '+x.message)}
+    e.target.value='';
+  }
+  if(e.target.matches&&e.target.matches('input.plan')){
+    const p=DB.projects.find(x=>x.id===$('#modal').dataset.id),st=p&&p.steps.find(x=>x.id===e.target.dataset.sid);if(!st)return;
+    for(const v of Object.values(DB.days))v.tasks=v.tasks.filter(t=>!(t.sid===st.id&&!t.done));
+    st.planned=e.target.value||'';
+    if(st.planned)dayData(st.planned).tasks.push({id:uid(),text:`${p.title||'Projekt'}: ${st.text}`,time:'',done:st.done,sid:st.id,pid:p.id});
+    save();openProject(p.id);const D=st.planned&&parseD(st.planned);toast(st.planned?`Na kartce: ${D.getDate()} ${MG[D.getMonth()]}`:'Zdjęto z kartki');
+  }
   if(e.target.id==='imp'){
     const f=e.target.files[0];if(!f)return;const raw=await f.text();
     const p=prompt('Hasło do tej kopii:');if(!p)return;
-    try{const r=await openVault(raw,p);if(!confirm('Zastąpić obecne dane danymi z kopii?'))return;
+    try{const o=JSON.parse(raw),vault=o.vault||o,r=await openVault(JSON.stringify(vault),p);if(!confirm('Zastąpić obecne dane danymi z kopii?'))return;
+      await clearImgs();if(o.imgs)for(const [id,v] of Object.entries(o.imgs))await putRaw(id,{iv:unb64(v.iv),ct:unb64(v.ct),type:v.type});
       DB=r.db;SALT=r.salt;KEY=r.key;await saveNow();if(REMEMBER)await remember();toast('Zaimportowano');render()}
     catch(x){toast('Złe hasło lub uszkodzony plik')}
     e.target.value='';
